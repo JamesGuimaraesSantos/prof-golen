@@ -8,6 +8,7 @@ import {
   ehPerguntaDificil,
   escolherModoParaMensagem,
   extrairEstadoETexto,
+  identificarInterlocutor,
   montarSystemPrompt,
   sortearTema
 } from "./perfil.js";
@@ -124,7 +125,8 @@ export class WebLLMEngine {
 
     const ehPequeno = /0\.5B/i.test(this.modelId || "");
     const ehGrande = /7B|8B|9B/i.test(this.modelId || "");
-    const modo = escolherModoParaMensagem(mensagemUsuario);
+    const modo = escolherModoParaMensagem(mensagemUsuario, nomeUsuario);
+    const pessoa = identificarInterlocutor(nomeUsuario);
     const tema = sortearTema();
     const systemPrompt = montarSystemPrompt(modo, tema, nomeUsuario);
 
@@ -193,9 +195,15 @@ export class WebLLMEngine {
     const textoFinal = aplicarSotaqueGolen(parsed.texto);
 
     return {
-      estado: modo.id === "ofensa" ? "irritado" : parsed.estado,
+      estado:
+        modo.id === "ofensa"
+          ? "irritado"
+          : pessoa?.id === "wallace" && modo.id === "desafiar"
+            ? "irritado"
+            : parsed.estado,
       texto: textoFinal,
       modoId: modo.id,
+      interlocutorId: pessoa?.id || "visitante",
       perguntaDificil: ehPerguntaDificil(textoFinal, modo.id)
     };
   }

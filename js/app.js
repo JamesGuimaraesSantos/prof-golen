@@ -94,6 +94,12 @@ async function darBoasVindasPersonalizadas() {
   saudacaoEnviada = true;
   const pessoa = identificarInterlocutor(nomeUsuario);
   const saudacao = aplicarSotaqueGolen(gerarSaudacaoInicial(nomeUsuario));
+  const estadoInicial =
+    pessoa?.id === "wallace"
+      ? "irritado"
+      : pessoa?.id === "mateus" || pessoa?.id === "ulysses" || pessoa?.id === "andre"
+        ? "empolgado"
+        : "falando";
   historico.push({ role: "assistant", content: saudacao });
   registrarMensagem(
     NOME_PERSONAGEM,
@@ -102,7 +108,7 @@ async function darBoasVindasPersonalizadas() {
     `saudacao-inicial · ${pessoa?.id || "visitante"}`
   );
   adicionarMensagemChat(NOME_PERSONAGEM, saudacao, "bot");
-  await escreverNoBalao(saudacao, "falando");
+  await escreverNoBalao(saudacao, estadoInicial);
   els.chatInput.focus();
 }
 
@@ -300,11 +306,12 @@ function agendarBroncaSePerguntaDificil(resposta) {
   cancelarBronca();
   if (!resposta || !resposta.perguntaDificil) return;
 
-  // Cooldown mínimo de 2 turnos entre cronômetros para não ficar cansativo
-  if (turnosDesdeUltimaBronca < 2) return;
+  const ehWallace = resposta.interlocutorId === "wallace";
+  const cooldownMinimo = ehWallace ? 1 : 2;
+  if (turnosDesdeUltimaBronca < cooldownMinimo) return;
 
-  // Aleatoriedade: ~55% no modo desafiar, ~38% nos demais modos com pergunta técnica
-  const chance = resposta.modoId === "desafiar" ? 0.55 : 0.38;
+  // Com o Wallace, Prof. Golen pega bem mais pesado no cronômetro!
+  const chance = ehWallace ? 0.8 : resposta.modoId === "desafiar" ? 0.55 : 0.38;
   if (Math.random() > chance) return;
 
   turnosDesdeUltimaBronca = 0;
