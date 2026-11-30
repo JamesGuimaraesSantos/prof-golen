@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prof. Golen — Chat de Física Teórica (Paródia)</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23182722' stroke='%23e8b86d' stroke-width='4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='40' font-weight='700' fill='%23f2c97d'%3E%E2%88%AE%3C/text%3E%3C/svg%3E"
+  />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -42,31 +47,87 @@
       </p>
     </section>
 
-    <!-- Palco principal: Esquerda = Personagem + Balão | Direita = Chat -->
+    <!-- Palco principal: Esquerda = Lousa + Personagem na bancada | Direita = Caderno de Chat -->
     <main class="stage">
-      <section class="character-panel" aria-label="Prof. Golen">
-        <div class="chalk-eqs" aria-hidden="true">
-          <span>[L<sub>m</sub>, L<sub>n</sub>] = (m−n)L<sub>m+n</sub> + c/12 m(m²−1)δ<sub>m+n,0</sub></span>
-          <span>R<sub>12</sub>(u−v) T<sub>1</sub>(u) T<sub>2</sub>(v) = T<sub>2</sub>(v) T<sub>1</sub>(u) R<sub>12</sub>(u−v)</span>
-        </div>
+      <section id="character-panel" class="character-panel" data-state="idle" aria-label="Prof. Golen">
+        <!-- Lousa de giz com equações e diagrama de 6 vértices -->
+        <svg class="chalkboard-art" viewBox="0 0 560 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="rgba(243,238,221,0.13)" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
+            <text x="24" y="34" font-size="13">[Lₘ, Lₙ] = (m−n) Lₘ₊ₙ + (c/12) m(m²−1) δₘ₊ₙ,₀</text>
+            <text x="310" y="56" font-size="12">R₁₂(u−v) T₁(u) T₂(v) = T₂(v) T₁(u) R₁₂(u−v)</text>
+            <text x="28" y="88" font-size="12">−ψ''(x) + (x²ᴹ + l(l+1)/x²) ψ(x) = E ψ(x)</text>
+            <text x="382" y="128" font-size="13">T(E) Q(E) = Q(qE) + Q(q⁻¹E)</text>
+            <text x="24" y="310" font-size="13">ODE / IM  ↔  19v (10 classes!)</text>
+            <text x="385" y="295" font-size="12">U_q(SU(2)) · WZW</text>
+            <text x="26" y="425" font-size="12">m² ~ l + const  (Regge)</text>
+            <text x="390" y="410" font-size="12">{f, z} = f'''/f' − 3/2 (f''/f')²</text>
+          </g>
+          <!-- Diagrama de vértices (6-vertex / ice rule) desenhado em giz -->
+          <g stroke="rgba(243,238,221,0.12)" stroke-width="1.6" fill="none" stroke-linecap="round">
+            <line x1="46" y1="340" x2="106" y2="340" />
+            <line x1="76" y1="318" x2="76" y2="362" />
+            <circle cx="76" cy="340" r="3" fill="rgba(243,238,221,0.16)" />
+            <path d="M56 336 L63 340 L56 344" />
+            <path d="M90 336 L97 340 L90 344" />
+            <path d="M72 329 L76 322 L80 329" />
+            <path d="M72 355 L76 348 L80 355" />
 
-        <!-- Balão de fala com efeito máquina de escrever -->
+            <!-- Curva de level crossing -->
+            <path d="M405 330 Q445 360 495 340" stroke-dasharray="4 4" />
+            <path d="M405 368 Q445 338 495 358" />
+          </g>
+        </svg>
+
+        <!-- Balão de fala estilo HQ / Visual Novel -->
         <div id="speech-bubble" class="speech-bubble" data-state="idle">
+          <div class="speech-tag">Prof. Golen</div>
           <div id="speech-text" class="speech-text">Mim da um momento - clica em "Acordar Prof. Golen" lá em cima para eu terminar de organizar minhas notas...</div>
-          <div id="question-timer" class="question-timer" hidden aria-live="polite"></div>
+          <div id="question-timer" class="question-timer" hidden aria-live="polite">
+            <div class="timer-row">
+              <span id="timer-label">⏱ Responda rápido: 5s</span>
+            </div>
+            <div class="timer-bar-track">
+              <div id="timer-bar-fill" class="timer-bar-fill" style="width: 100%"></div>
+            </div>
+          </div>
           <div class="speech-tail" aria-hidden="true"></div>
         </div>
 
-        <!-- Personagem animado -->
+        <!-- Personagem ancorado na bancada de madeira -->
         <div id="character-stage" class="character-stage state-idle">
           <img id="character-img" class="character-img" src="assets/personagem/idle.png" alt="Prof. Golen" />
+        </div>
+
+        <!-- Bancada / mesa do professor na base da lousa -->
+        <div class="desk-ledge">
+          <div class="desk-props" aria-hidden="true">
+            <span class="prop-chalk"></span>
+            <span class="prop-eraser"></span>
+          </div>
           <div class="state-pill" id="state-pill">esperando</div>
+          <div class="desk-papers" aria-hidden="true">
+            <span class="prop-paper p1"></span>
+            <span class="prop-paper p2"></span>
+          </div>
         </div>
       </section>
 
-      <!-- Direita: Histórico do Chat + Input (travado até o modelo carregar) -->
+      <!-- Direita: Caderno de Chat + Input -->
       <section class="chat-panel" aria-label="Conversa com Prof. Golen">
-        <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+        <div class="chat-header">
+          <span class="chat-title">Caderno da Orientação</span>
+          <button id="btn-clear-chat" class="clear-btn" type="button" title="Limpar histórico da conversa">
+            Limpar
+          </button>
+        </div>
+
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite">
+          <div id="chat-empty" class="chat-empty">
+            <span class="chat-empty-icon" aria-hidden="true">✎</span>
+            <p>Acorde o Prof. Golen lá em cima para começar.</p>
+            <small>Dica: quando ele fizer uma pergunta difícil, vc só tem 5 segundos antes da bronca.</small>
+          </div>
+        </div>
 
         <div class="quick-prompts" id="quick-prompts" aria-label="Sugestões de perguntas">
           <button type="button" class="chip" data-msg="Professor, e a minha dissertação?" disabled>E a dissertação?</button>

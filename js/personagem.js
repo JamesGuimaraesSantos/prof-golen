@@ -32,10 +32,10 @@ const IMAGENS_ESPERADAS = [
 ];
 
 export class Personagem {
-  constructor(stageEl, imgEl, placeholderEl, pillEl, bubbleEl) {
+  constructor(stageEl, imgEl, panelEl, pillEl, bubbleEl) {
     this.stageEl = stageEl;
     this.imgEl = imgEl;
-    this.placeholderEl = placeholderEl;
+    this.panelEl = panelEl;
     this.pillEl = pillEl;
     this.bubbleEl = bubbleEl;
 
@@ -81,6 +81,9 @@ export class Personagem {
     }
     if (this.bubbleEl) {
       this.bubbleEl.dataset.state = valido;
+    }
+    if (this.panelEl) {
+      this.panelEl.dataset.state = valido;
     }
 
     if (valido === "falando") {

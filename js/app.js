@@ -7,13 +7,18 @@ import { Personagem } from "./personagem.js";
 
 const els = {
   chatLog: document.getElementById("chat-log"),
+  chatEmpty: document.getElementById("chat-empty"),
+  btnClearChat: document.getElementById("btn-clear-chat"),
   chatForm: document.getElementById("chat-form"),
   chatInput: document.getElementById("chat-input"),
   chatSend: document.getElementById("chat-send"),
   quickPrompts: document.getElementById("quick-prompts"),
+  characterPanel: document.getElementById("character-panel"),
   speechBubble: document.getElementById("speech-bubble"),
   speechText: document.getElementById("speech-text"),
   questionTimer: document.getElementById("question-timer"),
+  timerLabel: document.getElementById("timer-label"),
+  timerBarFill: document.getElementById("timer-bar-fill"),
   characterStage: document.getElementById("character-stage"),
   characterImg: document.getElementById("character-img"),
   statePill: document.getElementById("state-pill"),
@@ -29,7 +34,7 @@ const els = {
 const personagem = new Personagem(
   els.characterStage,
   els.characterImg,
-  null,
+  els.characterPanel,
   els.statePill,
   els.speechBubble
 );
@@ -60,13 +65,15 @@ function cancelarBronca() {
   if (els.questionTimer) {
     els.questionTimer.hidden = true;
     els.questionTimer.classList.remove("urgent");
-    els.questionTimer.textContent = "";
+  }
+  if (els.timerBarFill) {
+    els.timerBarFill.style.width = "100%";
   }
 }
 
 function agendarBroncaSePerguntou(textoResposta) {
   cancelarBronca();
-  // Se o Prof. Golen fez uma pergunta (contém '?'), dá 5 segundos com cronômetro visível!
+  // Se o Prof. Golen fez uma pergunta (contém '?'), dá 5 segundos com cronômetro + barra visível!
   if (!textoResposta || !textoResposta.includes("?")) return;
 
   const tokenEsperado = typewriterToken;
@@ -76,7 +83,12 @@ function agendarBroncaSePerguntou(textoResposta) {
     if (!els.questionTimer) return;
     els.questionTimer.hidden = false;
     els.questionTimer.classList.toggle("urgent", restantes <= 2);
-    els.questionTimer.textContent = `⏱ Prof. Golen esperando resposta: ${restantes}s`;
+    if (els.timerLabel) {
+      els.timerLabel.textContent = `⏱ Prof. Golen esperando resposta: ${restantes}s`;
+    }
+    if (els.timerBarFill) {
+      els.timerBarFill.style.width = `${Math.max(0, (restantes / 5) * 100)}%`;
+    }
   };
 
   atualizarUI();
@@ -102,6 +114,21 @@ function agendarBroncaSePerguntou(textoResposta) {
 }
 
 function adicionarMensagemChat(autor, texto, classe) {
+  if (els.chatEmpty) {
+    els.chatEmpty.hidden = true;
+  }
+
+  const row = document.createElement("div");
+  row.className = `msg-row ${classe}`;
+
+  if (classe === "bot") {
+    const av = document.createElement("img");
+    av.className = "msg-avatar";
+    av.src = "assets/personagem/idle.png";
+    av.alt = "";
+    row.appendChild(av);
+  }
+
   const div = document.createElement("div");
   div.className = `msg ${classe}`;
 
@@ -113,7 +140,8 @@ function adicionarMensagemChat(autor, texto, classe) {
   spanBody.textContent = texto;
 
   div.append(spanAutor, spanBody);
-  els.chatLog.appendChild(div);
+  row.appendChild(div);
+  els.chatLog.appendChild(row);
   els.chatLog.scrollTop = els.chatLog.scrollHeight;
 }
 
@@ -294,6 +322,21 @@ els.quickPrompts.addEventListener("click", (ev) => {
   const btn = ev.target.closest(".chip");
   if (!btn || btn.disabled) return;
   enviarMensagem(btn.dataset.msg || btn.textContent);
+});
+
+els.btnClearChat?.addEventListener("click", () => {
+  cancelarBronca();
+  historico.length = 0;
+  for (const row of els.chatLog.querySelectorAll(".msg-row")) {
+    row.remove();
+  }
+  if (els.chatEmpty) {
+    els.chatEmpty.hidden = false;
+  }
+  if (llm.ready) {
+    els.speechText.textContent = "OK - apagamos tudo da lousa. Pode começar de novo.";
+    personagem.setEstado("idle");
+  }
 });
 
 /* Estado inicial: travado até o modelo carregar */
