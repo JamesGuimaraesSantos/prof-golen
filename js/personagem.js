@@ -22,6 +22,7 @@ const ROTULOS_ESTADO = {
 
 const IMAGENS_ESPERADAS = [
   "idle",
+  "idle_com_oculos",
   "idle_piscando",
   "idle_sem_oculos",
   "pensando",
@@ -111,6 +112,8 @@ export class Personagem {
         chave = "idle_sem_oculos";
       } else if (piscando && this.imagensDisponiveis.has("idle_piscando")) {
         chave = "idle_piscando";
+      } else if (this.imagensDisponiveis.has("idle_com_oculos")) {
+        chave = "idle_com_oculos";
       }
     } else if (this.estado === "falando") {
       // Alterna apenas a boca (idle <-> falando_a) para não ficar balançando o braço freneticamente

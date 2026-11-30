@@ -19,6 +19,7 @@ ARTE_DIR = ROOT / "arte"
 OUT_DIR = ROOT / "assets" / "personagem"
 ESTADOS = [
     "idle",
+    "idle_com_oculos",
     "idle_piscando",
     "idle_sem_oculos",
     "pensando",
