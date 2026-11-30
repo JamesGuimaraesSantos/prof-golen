@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teste Visual Local — Prof. Golen</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23182722' stroke='%23e8b86d' stroke-width='4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='40' font-weight='700' fill='%23f2c97d'%3E%E2%88%AE%3C/text%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .test-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 12px;
+      background: rgba(232, 184, 109, 0.12);
+      border: 1px solid rgba(232, 184, 109, 0.4);
+      border-radius: 12px;
+    }
+    .test-bar strong {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-strong);
+      margin-right: 4px;
+    }
+    .tbtn {
+      background: #172229;
+      color: var(--chalk);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .tbtn:hover {
+      background: #23333d;
+      border-color: var(--accent);
+    }
+    .tbtn.hot {
+      background: #4e2220;
+      border-color: rgba(224, 90, 79, 0.65);
+      color: #ffd0cb;
+    }
+    .tbtn.gold {
+      background: #3d3118;
+      border-color: rgba(242, 201, 125, 0.65);
+      color: var(--accent-strong);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">∮</span>
+        <div class="brand-text">
+          <h1>Prof. Golen — Modo Teste</h1>
+          <span class="brand-sub">Teste rápido de expressões, cronômetro 5s, efeitos HQ e sons (sem baixar IA)</span>
+        </div>
+      </div>
+
+      <div class="engine-controls">
+        <a class="test-link" href="index.html">← Voltar ao Chat IA</a>
+        <button id="btn-sound" class="icon-btn" type="button" title="Ligar/desligar sons">🔊</button>
+      </div>
+    </header>
+
+    <!-- Painel de controle rápido das reações -->
+    <section class="test-bar" aria-label="Controles de teste visual">
+      <strong>Testar:</strong>
+      <button class="tbtn" data-act="idle">Esperando</button>
+      <button class="tbtn" data-act="oculos">Tirar/Pôr Óculos</button>
+      <button class="tbtn" data-act="pensando">Pensando (?)</button>
+      <button class="tbtn" data-act="falando">Falando</button>
+      <button class="tbtn hot" data-act="irritado">Irritado</button>
+      <button class="tbtn gold" data-act="empolgado">Empolgado (Física!)</button>
+      <button class="tbtn hot" data-act="cronometro">⏱ Pergunta + Cronômetro 5s + Bronca</button>
+    </section>
+
+    <main class="stage">
+      <section id="character-panel" class="character-panel" data-state="idle" aria-label="Prof. Golen">
+        <div class="sun-beam" aria-hidden="true"></div>
+        <div class="chalk-dust" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <svg class="chalkboard-art" viewBox="0 0 560 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="rgba(243,238,221,0.16)" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
+            <text x="20" y="218" font-size="13">[Lₘ, Lₙ] = (m−n)Lₘ₊ₙ</text>
+            <text x="20" y="238" font-size="11.5">+ (c/12) m(m²−1) δₘ₊ₙ,₀</text>
+            <text x="18" y="302" font-size="13">ODE / IM ↔ 19v</text>
+            <text x="22" y="320" font-size="11">(10 classes YB!)</text>
+            <text x="18" y="468" font-size="12">m² ~ l + const</text>
+            <text x="22" y="485" font-size="11">(Regge)</text>
+
+            <text x="382" y="215" font-size="12">R₁₂ T₁ T₂ = T₂ T₁ R₁₂</text>
+            <text x="394" y="236" font-size="12">T(E)Q = Q(qE)+Q(q⁻¹E)</text>
+            <text x="396" y="302" font-size="12.5">U_q(SU(2)) · WZW</text>
+            <text x="384" y="448" font-size="12">{f, z} = f'''/f' − 3/2(f''/f')²</text>
+            <text x="412" y="470" font-size="11.5">−ψ'' + x²ᴹψ = Eψ</text>
+          </g>
+          <g stroke="rgba(243,238,221,0.16)" stroke-width="1.6" fill="none" stroke-linecap="round">
+            <line x1="34" y1="378" x2="94" y2="378" />
+            <line x1="64" y1="354" x2="64" y2="402" />
+            <circle cx="64" cy="378" r="3" fill="rgba(243,238,221,0.22)" />
+            <path d="M44 374 L51 378 L44 382" />
+            <path d="M78 374 L85 378 L78 382" />
+            <path d="M60 365 L64 358 L68 365" />
+            <path d="M60 395 L64 388 L68 395" />
+            <path d="M412 346 Q454 378 510 354" stroke-dasharray="4 4" />
+            <path d="M412 388 Q454 356 510 378" />
+          </g>
+        </svg>
+
+        <div class="mood-fx" aria-hidden="true">
+          <div class="fx-thinking">
+            <span>?</span><span>…</span><span>?</span>
+          </div>
+          <div class="fx-angry">
+            <svg viewBox="0 0 60 60" width="44" height="44">
+              <path d="M22 10 Q26 24 12 26 M38 10 Q34 24 48 26 M22 50 Q26 36 12 34 M38 50 Q34 36 48 34"
+                fill="none" stroke="#ff6b61" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="fx-excited">
+            <span>∮</span><span>c/12</span><span>T(u)</span><span>Eₙ</span><span>19v</span><span>Ψ</span>
+          </div>
+        </div>
+
+        <div id="speech-bubble" class="speech-bubble" data-state="idle">
+          <div class="speech-tag">Prof. Golen</div>
+          <div id="speech-text" class="speech-text">Clique nos botões dourados lá em cima para testar cada reação, o som e o cronômetro de 5s!</div>
+          <div id="question-timer" class="question-timer" hidden aria-live="polite">
+            <div class="timer-row">
+              <span id="timer-label">⏱ Responda rápido: 5s</span>
+            </div>
+            <div class="timer-bar-track">
+              <div id="timer-bar-fill" class="timer-bar-fill" style="width: 100%"></div>
+            </div>
+          </div>
+          <div class="speech-tail" aria-hidden="true"></div>
+        </div>
+
+        <div id="character-stage" class="character-stage state-idle">
+          <img id="character-img" class="character-img" src="assets/personagem/idle_com_oculos.png" alt="Prof. Golen" />
+        </div>
+
+        <div class="desk-ledge">
+          <div class="desk-props" aria-hidden="true">
+            <span class="prop-chalk"></span>
+            <span class="prop-eraser"></span>
+          </div>
+          <div class="state-pill" id="state-pill">esperando</div>
+          <div class="desk-papers" aria-hidden="true">
+            <span class="prop-paper p1"></span>
+            <span class="prop-paper p2"></span>
+            <span class="prop-mug">
+              <i class="steam s1"></i>
+              <i class="steam s2"></i>
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section class="chat-panel" aria-label="Chat de teste visual">
+        <div class="chat-header">
+          <span class="chat-title">Caderno da Orientação (Simulação)</span>
+          <button id="btn-clear-chat" class="clear-btn" type="button">Limpar</button>
+        </div>
+
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input id="chat-input" type="text" placeholder="Digite algo só para testar o chat + balão..." maxlength="300" required />
+          <button id="chat-send" type="submit" title="Enviar">▶</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="parody-footer">
+      paródia feita por amigos — modo teste de expressões e sons
+    </footer>
+  </div>
+
+  <script type="module">
+    import { Personagem } from "./js/personagem.js";
+    import { Som } from "./js/som.js";
+    import { sortearBronca } from "./js/perfil.js";
+
+    const panel = document.getElementById("character-panel");
+    const stage = document.getElementById("character-stage");
+    const img = document.getElementById("character-img");
+    const pill = document.getElementById("state-pill");
+    const bubble = document.getElementById("speech-bubble");
+    const speechText = document.getElementById("speech-text");
+    const qTimer = document.getElementById("question-timer");
+    const timerLabel = document.getElementById("timer-label");
+    const timerBar = document.getElementById("timer-bar-fill");
+    const chatLog = document.getElementById("chat-log");
+    const btnSound = document.getElementById("btn-sound");
+
+    const personagem = new Personagem(stage, img, panel, pill, bubble);
+    const som = new Som();
+    let token = 0;
+    let timerInt = null;
+
+    const updSound = () => {
+      btnSound.textContent = som.ativo ? "🔊" : "🔇";
+      btnSound.classList.toggle("muted", !som.ativo);
+    };
+    btnSound.addEventListener("click", () => { som.alternar(); updSound(); });
+    updSound();
+
+    function addMsg(autor, texto, cls) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${cls}`;
+      if (cls === "bot") {
+        const av = document.createElement("img");
+        av.className = "msg-avatar";
+        av.src = "assets/personagem/idle.png";
+        row.appendChild(av);
+      }
+      const d = document.createElement("div");
+      d.className = `msg ${cls}`;
+      d.innerHTML = `<span class="msg-author">${autor}</span>`;
+      const b = document.createElement("span");
+      b.textContent = texto;
+      d.appendChild(b);
+      row.appendChild(d);
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function cancelarTimer() {
+      if (timerInt) { clearInterval(timerInt); timerInt = null; }
+      qTimer.hidden = true;
+      qTimer.classList.remove("urgent");
+      timerBar.style.width = "100%";
+    }
+
+    function escrever(texto, estado, voltarIdle = false) {
+      cancelarTimer();
+      const meu = ++token;
+      speechText.textContent = "";
+      speechText.classList.add("typing");
+      personagem.setEstado(estado);
+
+      return new Promise((res) => {
+        let i = 0;
+        const step = () => {
+          if (meu !== token) return res();
+          i++;
+          speechText.textContent = texto.slice(0, i);
+          speechText.scrollTop = speechText.scrollHeight;
+          if (texto[i - 1] && texto[i - 1] !== " ") som.tocarTecla();
+          if (i < texto.length) setTimeout(step, 22);
+          else {
+            speechText.classList.remove("typing");
+            if (voltarIdle) setTimeout(() => { if (meu === token) personagem.setEstado("idle"); }, 2200);
+            res();
+          }
+        };
+        step();
+      });
+    }
+
+    document.querySelector(".test-bar").addEventListener("click", async (ev) => {
+      const b = ev.target.closest("[data-act]");
+      if (!b) return;
+      const act = b.dataset.act;
+      cancelarTimer();
+
+      if (act === "idle") {
+        personagem.setEstado("idle");
+        speechText.textContent = "Ok - estou esperando aqui tomando meu café...";
+      } else if (act === "oculos") {
+        personagem.setEstado("idle");
+        personagem._semOculos = !personagem._semOculos;
+        personagem._atualizarQuadro(false);
+        speechText.textContent = personagem._semOculos
+          ? "(Tirou os óculos para pensar melhor...)"
+          : "(Colocou os óculos de volta)";
+      } else if (act === "pensando") {
+        personagem.setEstado("pensando");
+        speechText.textContent = "Hmm... onde eu coloquei as notas do J. Suzuki sobre 19v...";
+      } else if (act === "falando") {
+        const t = "Conta comigo - vamos nessa esquema de tarefas -semanais. Da uma olhada no livro do De Franchesco primeiro.";
+        addMsg("Prof. Golen", t, "bot");
+        await escrever(t, "falando", true);
+      } else if (act === "irritado") {
+        const t = "NAO - agora estou enrolado nas outras atividades - mim da 2-3 dias - depois falamos!";
+        som.tocarBronca();
+        addMsg("Prof. Golen", t, "bot");
+        await escrever(t, "irritado", false);
+      } else if (act === "empolgado") {
+        const t = "Diferente de 6v temos 10 classes diferentes de 19v! Olha o artigo do Lukyanov e Zamolodchikov - resultado sao fantásticas!";
+        som.tocarAcordou();
+        addMsg("Prof. Golen", t, "bot");
+        await escrever(t, "empolgado", false);
+      } else if (act === "cronometro") {
+        const perg = "Mas espera aí - vc sabe o que é derivada de Schwarz e como sai a carga central no Belavin-Polyakov-Zamolodchikov?";
+        addMsg("Prof. Golen", perg, "bot");
+        await escrever(perg, "falando", false);
+        let rest = 5;
+        const meu = token;
+        const show = () => {
+          qTimer.hidden = false;
+          qTimer.classList.toggle("urgent", rest <= 2);
+          timerLabel.textContent = `⏱ Prof. Golen esperando resposta: ${rest}s`;
+          timerBar.style.width = `${(rest / 5) * 100}%`;
+          som.tocarTicTac(rest <= 2);
+        };
+        show();
+        timerInt = setInterval(async () => {
+          if (meu !== token) return cancelarTimer();
+          rest--;
+          if (rest > 0) return show();
+          cancelarTimer();
+          som.tocarBronca();
+          const br = sortearBronca();
+          addMsg("Prof. Golen", br, "bot");
+          await escrever(br, "irritado", false);
+        }, 1000);
+      }
+    });
+
+    document.getElementById("chat-form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const inp = document.getElementById("chat-input");
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = "";
+      cancelarTimer();
+      addMsg("Você", v, "user");
+      const resp = `Ok - vc perguntou "${v}" - porém antes disso me explica a relação T-Q de Baxter!`;
+      addMsg("Prof. Golen", resp, "bot");
+      await escrever(resp, "falando", true);
+    });
+
+    document.getElementById("btn-clear-chat").addEventListener("click", () => {
+      cancelarTimer();
+      chatLog.innerHTML = "";
+    });
+  </script>
+</body>
+</html>

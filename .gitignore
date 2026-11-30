@@ -6,7 +6,6 @@ arte/
 *.crdownload
 CONTEXTO.md
 LISTA-DE-PROMPTS.md
-teste-visual.html
 .~lock.*
 __pycache__/
 *.pyc
