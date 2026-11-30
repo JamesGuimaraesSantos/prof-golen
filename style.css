@@ -621,41 +621,42 @@ html, body {
 .prop-mug {
   position: relative;
   display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-left: 10px;
-  margin-top: -12px;
-  background: linear-gradient(135deg, #efe7d6, #cfc3ab);
-  border: 1.5px solid #2b211a;
-  border-radius: 2px 2px 5px 5px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+  width: 28px;
+  height: 28px;
+  margin-left: 12px;
+  margin-top: -22px;
+  background: linear-gradient(135deg, #f4ecdc 0%, #dcd0b8 65%, #bfb197 100%);
+  border: 2px solid #2b211a;
+  border-top: 3px solid #4d2e1b;
+  border-radius: 3px 3px 7px 7px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
 }
 
 .prop-mug::after {
   content: "";
   position: absolute;
-  right: -6px;
-  top: 3px;
-  width: 6px;
-  height: 9px;
-  border: 1.8px solid #d7cbb3;
+  right: -8px;
+  top: 4px;
+  width: 8px;
+  height: 13px;
+  border: 2.2px solid #e2d6be;
   border-left: none;
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 6px 6px 0;
 }
 
 .prop-mug .steam {
   position: absolute;
-  bottom: 19px;
-  width: 3px;
-  height: 11px;
+  bottom: 30px;
+  width: 4px;
+  height: 15px;
   border-radius: 99px;
-  background: rgba(246, 240, 223, 0.45);
-  filter: blur(1px);
+  background: rgba(246, 240, 223, 0.52);
+  filter: blur(1.2px);
   animation: steamRise 2.2s ease-in-out infinite;
 }
 
-.prop-mug .steam.s1 { left: 4px; animation-delay: 0s; }
-.prop-mug .steam.s2 { left: 10px; height: 9px; animation-delay: 0.85s; }
+.prop-mug .steam.s1 { left: 6px; animation-delay: 0s; }
+.prop-mug .steam.s2 { left: 15px; height: 12px; animation-delay: 0.85s; }
 
 .state-pill {
   font-size: 0.68rem;
