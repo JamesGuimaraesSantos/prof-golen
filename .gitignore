@@ -1,0 +1,12 @@
+# Dados privados, arquivos temporários e originais pesados ficam fora do GitHub Pages
+privado/
+arte/
+*.mbox
+*.zip
+*.crdownload
+CONTEXTO.md
+LISTA-DE-PROMPTS.md
+.~lock.*
+__pycache__/
+*.pyc
+.DS_Store

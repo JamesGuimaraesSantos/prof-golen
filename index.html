@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prof. Golen — Chat de Física Teórica (Paródia)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabeçalho discreto com controles do motor -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">∮</span>
+        <div class="brand-text">
+          <h1>Prof. Golen</h1>
+          <span class="brand-sub">Orientador Virtual · Física Teórica &amp; Modelos Integráveis</span>
+        </div>
+      </div>
+
+      <div class="engine-controls">
+        <div class="mode-switch" role="group" aria-label="Motor de resposta">
+          <button id="btn-mode-leve" class="mode-btn active" type="button" title="Responde na hora, sem baixar modelo (ideal para celular)">
+            Modo Leve
+          </button>
+          <button id="btn-mode-llm" class="mode-btn" type="button" title="Carrega IA real no navegador via WebGPU (~1 GB na primeira vez)">
+            IA no Navegador
+          </button>
+        </div>
+        <select id="model-select" class="model-select" aria-label="Modelo WebLLM" hidden>
+          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen 2.5 1.5B (~1.0 GB)</option>
+          <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B (~0.7 GB)</option>
+        </select>
+        <button id="btn-load-llm" class="load-btn" type="button" hidden>Carregar IA</button>
+      </div>
+    </header>
+
+    <!-- Barra de progresso do download do WebLLM -->
+    <section id="progress-banner" class="progress-banner" hidden aria-live="polite">
+      <div class="progress-row">
+        <span id="progress-label">Preparando modelo no navegador...</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+      </div>
+      <p id="progress-hint" class="progress-hint">
+        O modelo fica salvo no cache do navegador depois do primeiro download. Enquanto baixa, vc já pode conversar no Modo Leve.
+      </p>
+    </section>
+
+    <!-- Palco principal: Esquerda = Personagem + Balão | Direita = Chat -->
+    <main class="stage">
+      <section class="character-panel" aria-label="Prof. Golen">
+        <div class="chalk-eqs" aria-hidden="true">
+          <span>[L<sub>m</sub>, L<sub>n</sub>] = (m−n)L<sub>m+n</sub> + c/12 m(m²−1)δ<sub>m+n,0</sub></span>
+          <span>R<sub>12</sub>(u−v) T<sub>1</sub>(u) T<sub>2</sub>(v) = T<sub>2</sub>(v) T<sub>1</sub>(u) R<sub>12</sub>(u−v)</span>
+        </div>
+
+        <!-- Balão de fala com efeito máquina de escrever -->
+        <div id="speech-bubble" class="speech-bubble" data-state="idle">
+          <div id="speech-text" class="speech-text">
+            OI - pode falar - porém rápido pois eu tem que terminar escrever umas notas sobre 19 vértices...
+          </div>
+          <div class="speech-tail" aria-hidden="true"></div>
+        </div>
+
+        <!-- Personagem animado -->
+        <div id="character-stage" class="character-stage state-idle">
+          <img id="character-img" class="character-img" alt="Prof. Golen" hidden />
+          <div id="character-placeholder" class="character-placeholder" aria-hidden="true">
+            <!-- Placeholder vetorial expressivo até a arte final entrar em assets/personagem/ -->
+            <svg viewBox="0 0 240 280" class="avatar-svg" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="bgGlow" cx="50%" cy="45%" r="55%">
+                  <stop offset="0%" stop-color="#f2c97d" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#f2c97d" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="120" cy="135" r="108" fill="url(#bgGlow)" />
+              <!-- Ombros / paletó acadêmico -->
+              <path d="M42 276 C44 218, 72 196, 120 196 C168 196, 196 218, 198 276 Z" fill="#2c3540" stroke="#151a21" stroke-width="4"/>
+              <!-- Camisa + gola -->
+              <path d="M98 196 L120 232 L142 196 Z" fill="#e8e2d5"/>
+              <path d="M92 197 L106 238 L120 226 L134 238 L148 197" fill="none" stroke="#151a21" stroke-width="3.5" stroke-linejoin="round"/>
+              <!-- Pescoço -->
+              <rect x="104" y="168" width="32" height="32" rx="10" fill="#e2b996" stroke="#151a21" stroke-width="3.5"/>
+              <!-- Cabeça -->
+              <ellipse cx="120" cy="118" rx="54" ry="62" fill="#ecc4a1" stroke="#151a21" stroke-width="4"/>
+              <!-- Orelhas -->
+              <ellipse cx="66" cy="122" rx="9" ry="14" fill="#e2b996" stroke="#151a21" stroke-width="3.5"/>
+              <ellipse cx="174" cy="122" rx="9" ry="14" fill="#e2b996" stroke="#151a21" stroke-width="3.5"/>
+              <!-- Cabelo grisalho despenteado de físico teórico -->
+              <path d="M64 112 C56 76, 80 46, 122 48 C164 46, 184 76, 176 112 C170 86, 152 72, 120 72 C88 72, 70 86, 64 112 Z" fill="#cfd6dd" stroke="#151a21" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M74 66 C66 56, 78 46, 92 52 M162 62 C176 54, 182 68, 172 78" fill="none" stroke="#cfd6dd" stroke-width="6" stroke-linecap="round"/>
+              <!-- Sobrancelhas -->
+              <g class="svg-brows">
+                <path class="brow-l" d="M84 96 Q98 90 110 96" fill="none" stroke="#6c747e" stroke-width="5" stroke-linecap="round"/>
+                <path class="brow-r" d="M130 96 Q142 90 156 96" fill="none" stroke="#6c747e" stroke-width="5" stroke-linecap="round"/>
+              </g>
+              <!-- Óculos -->
+              <g class="svg-glasses" stroke="#222831" stroke-width="3.5" fill="rgba(255,255,255,0.16)">
+                <rect x="81" y="102" width="32" height="24" rx="7"/>
+                <rect x="127" y="102" width="32" height="24" rx="7"/>
+                <line x1="113" y1="113" x2="127" y2="113"/>
+              </g>
+              <!-- Olhos (abertos e piscando) -->
+              <g class="svg-eyes-open">
+                <circle cx="97" cy="114" r="4.5" fill="#181d24"/>
+                <circle cx="143" cy="114" r="4.5" fill="#181d24"/>
+                <circle cx="98.5" cy="112.5" r="1.4" fill="#ffffff"/>
+                <circle cx="144.5" cy="112.5" r="1.4" fill="#ffffff"/>
+              </g>
+              <g class="svg-eyes-closed">
+                <path d="M89 114 Q97 119 105 114" fill="none" stroke="#181d24" stroke-width="3" stroke-linecap="round"/>
+                <path d="M135 114 Q143 119 151 114" fill="none" stroke="#181d24" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <!-- Nariz -->
+              <path d="M120 116 L116 135 Q120 139 125 135" fill="none" stroke="#b98b68" stroke-width="3" stroke-linecap="round"/>
+              <!-- Boca (fechada / falando / irritado / empolgado) -->
+              <path class="svg-mouth-closed" d="M104 152 Q120 156 136 151" fill="none" stroke="#181d24" stroke-width="3.5" stroke-linecap="round"/>
+              <ellipse class="svg-mouth-open" cx="120" cy="153" rx="11" ry="8" fill="#6b2323" stroke="#181d24" stroke-width="3"/>
+              <path class="svg-mouth-angry" d="M103 156 Q120 146 137 156" fill="none" stroke="#181d24" stroke-width="3.8" stroke-linecap="round"/>
+              <path class="svg-mouth-excited" d="M102 149 Q120 166 138 149 Z" fill="#6b2323" stroke="#181d24" stroke-width="3" stroke-linejoin="round"/>
+              <!-- Bolinhas de pensamento -->
+              <g class="svg-think-dots" fill="#f2c97d">
+                <circle cx="178" cy="72" r="4"/>
+                <circle cx="192" cy="58" r="6"/>
+                <circle cx="208" cy="40" r="8"/>
+              </g>
+              <!-- Faíscas de empolgação -->
+              <g class="svg-sparks" stroke="#f2c97d" stroke-width="3" stroke-linecap="round">
+                <line x1="42" y1="68" x2="54" y2="76"/>
+                <line x1="48" y1="50" x2="58" y2="62"/>
+                <line x1="198" y1="68" x2="186" y2="76"/>
+                <line x1="192" y1="50" x2="182" y2="62"/>
+              </g>
+            </svg>
+          </div>
+          <div class="state-pill" id="state-pill">esperando</div>
+        </div>
+      </section>
+
+      <!-- Direita: Histórico do Chat + Input -->
+      <section class="chat-panel" aria-label="Conversa com Prof. Golen">
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+
+        <div class="quick-prompts" id="quick-prompts" aria-label="Sugestões de perguntas">
+          <button type="button" class="chip" data-msg="Professor, e a minha dissertação?">E a dissertação?</button>
+          <button type="button" class="chip" data-msg="O que é a correspondência ODE/IM?">O que é ODE/IM?</button>
+          <button type="button" class="chip" data-msg="Podemos marcar uma reunião amanhã?">Marcar reunião</button>
+          <button type="button" class="chip" data-msg="O senhor está usando IA na pesquisa?">IA na pesquisa</button>
+        </div>
+
+        <form id="chat-form" class="chat-form" autocomplete="off">
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Escreva para o Prof. Golen..."
+            maxlength="400"
+            required
+          />
+          <button id="chat-send" type="submit" aria-label="Enviar mensagem" title="Enviar">
+            ▶
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="parody-footer">
+      paródia feita por amigos — não é ninguém de verdade · roda 100% no seu navegador
+    </footer>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
