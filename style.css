@@ -133,24 +133,31 @@ html, body {
 }
 
 .load-btn {
-  background: #27443a;
-  color: var(--chalk);
-  border: 1px solid rgba(232, 184, 109, 0.45);
+  background: var(--accent);
+  color: #161a1e;
+  border: 1px solid rgba(242, 201, 125, 0.7);
   border-radius: 9px;
-  padding: 6px 12px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: filter 0.15s;
+  transition: filter 0.15s, transform 0.12s;
 }
 
 .load-btn:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.08);
 }
 
 .load-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.65;
   cursor: wait;
+}
+
+.load-btn.ready {
+  background: #27443a;
+  color: var(--excited);
+  border-color: rgba(99, 199, 149, 0.5);
+  cursor: default;
 }
 
 /* Barra de progresso do WebLLM */
@@ -181,6 +188,11 @@ html, body {
   background: linear-gradient(90deg, var(--accent), var(--excited));
   border-radius: 99px;
   transition: width 0.25s ease;
+}
+
+.progress-fill.indeterminate {
+  width: 35% !important;
+  animation: shimmerBar 1.4s ease-in-out infinite;
 }
 
 .progress-hint {
@@ -531,10 +543,15 @@ html, body {
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   background: rgba(232, 184, 109, 0.14);
   color: var(--chalk);
   border-color: rgba(232, 184, 109, 0.45);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .chat-form {
@@ -553,6 +570,11 @@ html, body {
   font-size: 0.92rem;
   outline: none;
   transition: border-color 0.15s;
+}
+
+#chat-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 #chat-input:focus {
@@ -632,6 +654,11 @@ html, body {
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmerBar {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(310%); }
 }
 
 /* Responsivo (celular: personagem em cima menor, chat embaixo) */

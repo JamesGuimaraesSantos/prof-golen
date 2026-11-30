@@ -1,8 +1,7 @@
 /**
- * Aplicação principal — Bot do Prof. Golen
+ * Aplicação principal — Bot do Prof. Golen (100% IA via WebLLM)
  */
 import { NOME_PERSONAGEM, sortearBronca } from "./perfil.js";
-import { gerarRespostaLeve } from "./markov.js";
 import { WebLLMEngine } from "./webllm-engine.js";
 import { Personagem } from "./personagem.js";
 
@@ -17,10 +16,7 @@ const els = {
   questionTimer: document.getElementById("question-timer"),
   characterStage: document.getElementById("character-stage"),
   characterImg: document.getElementById("character-img"),
-  characterPlaceholder: document.getElementById("character-placeholder"),
   statePill: document.getElementById("state-pill"),
-  btnModeLeve: document.getElementById("btn-mode-leve"),
-  btnModeLlm: document.getElementById("btn-mode-llm"),
   modelSelect: document.getElementById("model-select"),
   btnLoadLlm: document.getElementById("btn-load-llm"),
   progressBanner: document.getElementById("progress-banner"),
@@ -33,7 +29,7 @@ const els = {
 const personagem = new Personagem(
   els.characterStage,
   els.characterImg,
-  els.characterPlaceholder,
+  null,
   els.statePill,
   els.speechBubble
 );
@@ -41,10 +37,20 @@ const personagem = new Personagem(
 const llm = new WebLLMEngine();
 const historico = [];
 
-let modoAtivo = "leve"; // "leve" | "llm"
 let ocupado = false;
 let typewriterToken = 0;
 let broncaInterval = null;
+
+function definirChatTravado(travado, placeholder) {
+  els.chatInput.disabled = travado;
+  els.chatSend.disabled = travado;
+  if (placeholder) {
+    els.chatInput.placeholder = placeholder;
+  }
+  for (const chip of els.quickPrompts.querySelectorAll(".chip")) {
+    chip.disabled = travado;
+  }
+}
 
 function cancelarBronca() {
   if (broncaInterval) {
@@ -120,7 +126,6 @@ function escreverNoBalao(texto, estadoFinal) {
   els.speechText.textContent = "";
   els.speechText.classList.add("typing");
 
-  // Durante a escrita: irritado/empolgado mantêm a expressão forte; senão alterna boca falando
   const estadoDurante =
     estadoFinal === "irritado" || estadoFinal === "empolgado"
       ? estadoFinal
@@ -144,7 +149,6 @@ function escreverNoBalao(texto, estadoFinal) {
         window.setTimeout(passo, velocidade);
       } else {
         els.speechText.classList.remove("typing");
-        // Mantém a expressão forte por alguns segundos antes de voltar ao idle
         const pausa = estadoFinal === "falando" ? 900 : 3200;
         window.setTimeout(() => {
           if (meuToken === typewriterToken && !ocupado) {
@@ -161,12 +165,12 @@ function escreverNoBalao(texto, estadoFinal) {
 
 async function enviarMensagem(texto) {
   const limpo = texto.trim();
-  if (!limpo || ocupado) return;
+  if (!limpo || ocupado || !llm.ready) return;
 
   cancelarBronca();
   ocupado = true;
   els.chatInput.value = "";
-  els.chatSend.disabled = true;
+  definirChatTravado(true, "Prof. Golen está pensando...");
 
   adicionarMensagemChat("Você", limpo, "user");
   historico.push({ role: "user", content: limpo });
@@ -177,109 +181,106 @@ async function enviarMensagem(texto) {
 
   let textoFinal = "";
   try {
-    let resposta;
-    if (modoAtivo === "llm" && llm.ready) {
-      resposta = await llm.gerar(limpo, historico.slice(0, -1));
-    } else {
-      // Pequena pausa natural no Modo Leve para parecer que está lendo/pensando
-      await new Promise((r) => window.setTimeout(r, 420 + Math.random() * 350));
-      resposta = gerarRespostaLeve(limpo, historico.slice(0, -1));
-    }
-
+    const resposta = await llm.gerar(limpo, historico.slice(0, -1));
     textoFinal = resposta.texto;
     historico.push({ role: "assistant", content: resposta.texto });
     adicionarMensagemChat(NOME_PERSONAGEM, resposta.texto, "bot");
     await escreverNoBalao(resposta.texto, resposta.estado);
   } catch (err) {
-    console.error("Erro ao gerar resposta:", err);
-    const fallback = gerarRespostaLeve(limpo, historico.slice(0, -1));
-    textoFinal = fallback.texto;
-    historico.push({ role: "assistant", content: fallback.texto });
-    adicionarMensagemChat(NOME_PERSONAGEM, fallback.texto, "bot");
-    await escreverNoBalao(fallback.texto, fallback.estado);
+    console.error("Erro ao gerar resposta no WebLLM:", err);
+    const aviso = "Ehhhh deu um problema aqui na minha cabeça (erro no WebGPU) - tenta mandar de novo.";
+    adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
+    await escreverNoBalao(aviso, "irritado");
   } finally {
     ocupado = false;
-    els.chatSend.disabled = false;
-    els.chatInput.focus();
-    agendarBroncaSePerguntou(textoFinal);
+    if (llm.ready) {
+      definirChatTravado(false, "Escreva para o Prof. Golen...");
+      els.chatInput.focus();
+      agendarBroncaSePerguntou(textoFinal);
+    }
   }
 }
 
-/* Troca de modo: Leve <-> WebLLM */
-function atualizarBotoesModo() {
-  const ehLlm = modoAtivo === "llm";
-  els.btnModeLeve.classList.toggle("active", !ehLlm);
-  els.btnModeLlm.classList.toggle("active", ehLlm);
-  els.modelSelect.hidden = !ehLlm;
-  els.btnLoadLlm.hidden = !ehLlm;
-
-  if (ehLlm && llm.ready) {
+function atualizarBotaoCarregar() {
+  if (llm.ready) {
     els.btnLoadLlm.textContent = "IA pronta ✓";
     els.btnLoadLlm.disabled = true;
-  } else if (ehLlm && llm.loading) {
+    els.btnLoadLlm.classList.add("ready");
+    els.modelSelect.disabled = false;
+  } else if (llm.loading) {
     els.btnLoadLlm.textContent = "Baixando...";
     els.btnLoadLlm.disabled = true;
+    els.btnLoadLlm.classList.remove("ready");
+    els.modelSelect.disabled = true;
   } else {
-    els.btnLoadLlm.textContent = "Carregar IA";
+    els.btnLoadLlm.textContent = "Acordar Prof. Golen";
     els.btnLoadLlm.disabled = false;
+    els.btnLoadLlm.classList.remove("ready");
+    els.modelSelect.disabled = false;
   }
 }
-
-els.btnModeLeve.addEventListener("click", () => {
-  modoAtivo = "leve";
-  atualizarBotoesModo();
-});
-
-els.btnModeLlm.addEventListener("click", () => {
-  modoAtivo = "llm";
-  atualizarBotoesModo();
-  if (!WebLLMEngine.suportaWebGPU()) {
-    els.progressBanner.hidden = false;
-    els.progressLabel.textContent = "WebGPU indisponível neste navegador";
-    els.progressPct.textContent = "";
-    els.progressFill.style.width = "0%";
-    els.progressHint.textContent =
-      "Use Chrome ou Edge atualizado no computador para rodar o LLM local — ou continue no Modo Leve (já funcionando!).";
-  }
-});
 
 els.modelSelect.addEventListener("change", () => {
   if (llm.ready && els.modelSelect.value !== llm.modelId) {
+    cancelarBronca();
     llm.ready = false;
-    atualizarBotoesModo();
+    definirChatTravado(true, "Clique em 'Acordar Prof. Golen' para carregar o novo modelo...");
+    els.progressBanner.hidden = false;
+    els.progressLabel.textContent = "Modelo alterado — clique em 'Acordar Prof. Golen' para carregar.";
+    els.progressPct.textContent = "";
+    els.progressFill.classList.remove("indeterminate");
+    els.progressFill.style.width = "0%";
+    atualizarBotaoCarregar();
   }
 });
 
 els.btnLoadLlm.addEventListener("click", async () => {
   const modelId = els.modelSelect.value;
   els.progressBanner.hidden = false;
-  els.progressLabel.textContent = `Iniciando ${modelId}...`;
+  els.progressLabel.textContent = `Baixando ${modelId}...`;
   els.progressPct.textContent = "0%";
-  els.progressFill.style.width = "2%";
-  atualizarBotoesModo();
+  els.progressFill.style.width = "0%";
+  els.progressFill.classList.add("indeterminate");
+  definirChatTravado(true, "Baixando modelo no navegador — aguarde...");
+  personagem.setEstado("pensando");
+  atualizarBotaoCarregar();
 
   try {
     await llm.carregar(modelId, ({ progress, text }) => {
       const pct = Math.max(0, Math.min(100, Math.round(progress * 100)));
       els.progressLabel.textContent = text;
       els.progressPct.textContent = `${pct}%`;
-      els.progressFill.style.width = `${pct}%`;
-      atualizarBotoesModo();
+      if (pct > 0) {
+        els.progressFill.classList.remove("indeterminate");
+        els.progressFill.style.width = `${pct}%`;
+      }
+      atualizarBotaoCarregar();
     });
 
-    els.progressLabel.textContent = "Modelo pronto no navegador! Agora o Prof. Golen está rodando com IA real.";
-    els.progressPct.textContent = "100%";
+    els.progressFill.classList.remove("indeterminate");
     els.progressFill.style.width = "100%";
-    atualizarBotoesModo();
+    els.progressLabel.textContent = "Prof. Golen acordado e rodando 100% na sua GPU!";
+    els.progressPct.textContent = "100%";
+    atualizarBotaoCarregar();
+    definirChatTravado(false, "Escreva para o Prof. Golen...");
+
+    const saudacao =
+      "OI - pode falar - porém rápido pois eu tem que terminar escrever umas notas sobre 19 vértices...";
+    adicionarMensagemChat(NOME_PERSONAGEM, saudacao, "bot");
+    await escreverNoBalao(saudacao, "falando");
+    els.chatInput.focus();
 
     window.setTimeout(() => {
       els.progressBanner.hidden = true;
-    }, 3500);
+    }, 3000);
   } catch (err) {
+    els.progressFill.classList.remove("indeterminate");
+    els.progressFill.style.width = "0%";
     els.progressLabel.textContent = "Não foi possível carregar o WebLLM";
     els.progressPct.textContent = "";
     els.progressHint.textContent = err?.message || String(err);
-    atualizarBotoesModo();
+    personagem.setEstado("irritado");
+    atualizarBotaoCarregar();
   }
 });
 
@@ -291,17 +292,20 @@ els.chatForm.addEventListener("submit", (ev) => {
 
 els.quickPrompts.addEventListener("click", (ev) => {
   const btn = ev.target.closest(".chip");
-  if (!btn) return;
+  if (!btn || btn.disabled) return;
   enviarMensagem(btn.dataset.msg || btn.textContent);
 });
 
-/* Mensagem inicial no histórico */
-const saudacaoInicial =
-  "OI - pode falar - porém rápido pois eu tem que terminar escrever umas notas sobre 19 vértices...";
-adicionarMensagemChat(NOME_PERSONAGEM, saudacaoInicial, "bot");
-atualizarBotoesModo();
+/* Estado inicial: travado até o modelo carregar */
+definirChatTravado(true, "Carregue o modelo para conversar com o Prof. Golen...");
+if (!WebLLMEngine.suportaWebGPU()) {
+  els.progressLabel.textContent = "WebGPU não detectado neste navegador";
+  els.progressHint.textContent =
+    "Abra no Chrome, Edge ou Brave com WebGPU habilitado (no Linux: chrome://flags/#enable-unsafe-webgpu e #enable-vulkan).";
+}
+atualizarBotaoCarregar();
 
-/* Suporte a prévia rápida via hash (#demo=irritado|empolgado|pensando|conversa) */
+/* Prévia rápida via hash (#demo=irritado|empolgado|pensando|conversa) */
 const hash = window.location.hash;
 if (hash.startsWith("#demo=")) {
   const modo = hash.slice(6);

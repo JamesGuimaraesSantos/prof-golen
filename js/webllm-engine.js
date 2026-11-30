@@ -1,5 +1,5 @@
 /**
- * Motor WebLLM rodando 100% no navegador via WebGPU.
+ * Motor WebLLM 100% IA rodando no navegador via WebGPU.
  * Usa @mlc-ai/web-llm via ESM CDN (zero servidor, pronto para GitHub Pages).
  */
 import {
@@ -8,7 +8,6 @@ import {
   extrairEstadoETexto,
   montarSystemPrompt,
   sortearModo,
-  sortearRecusa,
   sortearTema
 } from "./perfil.js";
 
@@ -29,7 +28,7 @@ export class WebLLMEngine {
   async carregar(modelId, onProgress) {
     if (!WebLLMEngine.suportaWebGPU()) {
       throw new Error(
-        "Seu navegador não tem WebGPU ativado. Use Chrome/Edge atualizado no PC ou continue no Modo Leve."
+        "Seu navegador não está com WebGPU ativo. Use Chrome, Edge ou Brave com WebGPU habilitado em um PC/celular compatível."
       );
     }
 
@@ -37,7 +36,7 @@ export class WebLLMEngine {
     this.ready = false;
 
     try {
-      onProgress?.({ progress: 0.02, text: "Importando WebLLM..." });
+      onProgress?.({ progress: 0, text: "Conectando ao WebLLM..." });
       const webllm = await import(WEBLLM_CDN);
 
       this.engine = await webllm.CreateMLCEngine(modelId, {
@@ -62,18 +61,13 @@ export class WebLLMEngine {
       throw new Error("Modelo ainda não carregado.");
     }
 
-    // 10% de chance de recusa instantânea real (rápido e super fiel ao plano)
-    if (Math.random() < 0.1) {
-      return extrairEstadoETexto(sortearRecusa(), "irritado");
-    }
-
     const modo = sortearModo();
     const tema = sortearTema();
     const systemPrompt = montarSystemPrompt(modo, tema);
 
-    // Seleciona 3 exemplos variados para caber com folga na janela de contexto de 1B–1.5B
+    // Seleciona 4 exemplos variados dos emails reais para ancorar o estilo
     const embaralhados = [...EXEMPLOS_APROVADOS].sort(() => Math.random() - 0.5);
-    const fewShot = embaralhados.slice(0, 3);
+    const fewShot = embaralhados.slice(0, 4);
 
     const messages = [{ role: "system", content: systemPrompt }];
 
@@ -82,7 +76,7 @@ export class WebLLMEngine {
       messages.push({ role: "assistant", content: ex.assistant });
     }
 
-    // Últimas 4 trocas reais do usuário para manter fio da conversa
+    // Últimas 6 mensagens reais da conversa para manter contexto contínuo
     const recentes = historico.slice(-6);
     for (const msg of recentes) {
       messages.push({ role: msg.role, content: msg.content });
@@ -92,9 +86,9 @@ export class WebLLMEngine {
 
     const reply = await this.engine.chat.completions.create({
       messages,
-      temperature: 0.85,
+      temperature: 0.88,
       top_p: 0.92,
-      max_tokens: 180
+      max_tokens: 210
     });
 
     const bruto = reply?.choices?.[0]?.message?.content || "";
