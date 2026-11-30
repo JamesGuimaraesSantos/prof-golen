@@ -39,7 +39,12 @@ export class WebLLMEngine {
       onProgress?.({ progress: 0, text: "Conectando ao WebLLM..." });
       const webllm = await import(WEBLLM_CDN);
 
-      // Mantém Cache API padrão (reaproveita shards já baixados) com retomada automática em caso de queda HTTP/2
+      const ehPequeno = /0\.5B/i.test(modelId);
+      // Reduz context_window_size para cortar o uso de VRAM pela metade em GPUs integradas
+      const chatOpts = {
+        context_window_size: ehPequeno ? 1536 : 2048
+      };
+
       const maxTentativas = 4;
       let ultimoErro = null;
 
@@ -52,7 +57,7 @@ export class WebLLMEngine {
                 text: report.text || "Baixando modelo..."
               });
             }
-          });
+          }, chatOpts);
           ultimoErro = null;
           break;
         } catch (err) {
@@ -85,13 +90,19 @@ export class WebLLMEngine {
       throw new Error("Modelo ainda não carregado.");
     }
 
+    const ehPequeno = /0\.5B/i.test(this.modelId || "");
     const modo = sortearModo();
     const tema = sortearTema();
     const systemPrompt = montarSystemPrompt(modo, tema);
 
-    // Seleciona 4 exemplos variados dos emails reais para ancorar o estilo
+    // No 0.5B envia menos exemplos/histórico para não estourar VRAM de GPU integrada;
+    // no 1.5B e 3B (ex.: RTX 3050) usa contexto mais rico.
+    const numExemplos = ehPequeno ? 1 : 3;
+    const maxHistorico = ehPequeno ? 2 : 6;
+    const maxTokens = ehPequeno ? 140 : 210;
+
     const embaralhados = [...EXEMPLOS_APROVADOS].sort(() => Math.random() - 0.5);
-    const fewShot = embaralhados.slice(0, 4);
+    const fewShot = embaralhados.slice(0, numExemplos);
 
     const messages = [{ role: "system", content: systemPrompt }];
 
@@ -100,8 +111,7 @@ export class WebLLMEngine {
       messages.push({ role: "assistant", content: ex.assistant });
     }
 
-    // Últimas 6 mensagens reais da conversa para manter contexto contínuo
-    const recentes = historico.slice(-6);
+    const recentes = historico.slice(-maxHistorico);
     for (const msg of recentes) {
       messages.push({ role: msg.role, content: msg.content });
     }
@@ -112,7 +122,7 @@ export class WebLLMEngine {
       messages,
       temperature: 0.88,
       top_p: 0.92,
-      max_tokens: 210
+      max_tokens: maxTokens
     });
 
     const bruto = reply?.choices?.[0]?.message?.content || "";

@@ -216,9 +216,20 @@ async function enviarMensagem(texto) {
     await escreverNoBalao(resposta.texto, resposta.estado);
   } catch (err) {
     console.error("Erro ao gerar resposta no WebLLM:", err);
-    const aviso = "Ehhhh deu um problema aqui na minha cabeça (erro no WebGPU) - tenta mandar de novo.";
-    adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
-    await escreverNoBalao(aviso, "irritado");
+    const msgErr = String(err?.message || err);
+    if (/ModelNotLoaded|Device was lost|AbortError|GPUBuffer/i.test(msgErr)) {
+      llm.ready = false;
+      atualizarBotaoCarregar();
+      definirChatTravado(true, "A GPU reiniciou — clique em 'Acordar Prof. Golen' para recarregar do cache.");
+      const aviso =
+        "Ehhhh a placa de vídeo travou aqui (pouca memória GPU) - clica em 'Acordar Prof. Golen' de novo que carrega rápido do cache!";
+      adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
+      await escreverNoBalao(aviso, "irritado");
+    } else {
+      const aviso = "Ehhhh deu um problema aqui na minha cabeça (erro no WebGPU) - tenta mandar de novo.";
+      adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
+      await escreverNoBalao(aviso, "irritado");
+    }
   } finally {
     ocupado = false;
     if (llm.ready) {
