@@ -7,7 +7,7 @@
   <link
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23182722' stroke='%23e8b86d' stroke-width='4'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Georgia,serif' font-size='40' font-weight='700' fill='%23f2c97d'%3E%E2%88%AE%3C/text%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23182722' stroke='%23e8b86d' stroke-width='4'/%3E%3Cpath d='M10 42 Q32 48 54 42 Q50 37 46 37 L42 20 Q32 15 22 20 L18 37 Q14 37 10 42 Z' fill='%23f2c97d'/%3E%3Cpath d='M19 34 Q32 37 45 34' fill='none' stroke='%23182722' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E"
   />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -16,7 +16,12 @@
     <!-- Cabeçalho com seletor dos modelos Qwen (100% WebLLM) -->
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge" aria-hidden="true">∮</span>
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 42 Q32 49 56 42 Q51 36 46 36 L42 19 Q32 14 22 19 L18 36 Q13 36 8 42 Z" fill="currentColor"/>
+            <path d="M19 33 Q32 36 45 33" stroke="#172922" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>
+        </span>
         <div class="brand-text">
           <h1>Prof. Golen</h1>
           <span class="brand-sub">Orientador Virtual · IA Local no Navegador (WebGPU)</span>
