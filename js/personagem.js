@@ -40,8 +40,10 @@ export class Personagem {
     this.bubbleEl = bubbleEl;
 
     this.estado = "idle";
-    this.imagensDisponiveis = new Map();
-    this.usandoImagens = false;
+    this.imagensDisponiveis = new Map(
+      IMAGENS_ESPERADAS.map((n) => [n, `assets/personagem/${n}.png`])
+    );
+    this.usandoImagens = true;
 
     this._blinkTimer = null;
     this._glassesTimer = null;
@@ -49,37 +51,16 @@ export class Personagem {
     this._bocaAberta = false;
     this._semOculos = false;
 
-    this._detectarImagens();
+    this._precarregarImagens();
     this._iniciarPiscar();
     this._iniciarManiacoOculos();
   }
 
-  async _detectarImagens() {
-    // Tenta carregar idle.png; se existir, pré-carrega os demais quadros
-    const testar = (nome) =>
-      new Promise((resolve) => {
-        const img = new Image();
-        const src = `assets/personagem/${nome}.png`;
-        img.onload = () => resolve({ nome, src });
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-
-    const base = await testar("idle");
-    if (!base) return; // Sem arte ainda — mantém SVG placeholder silenciosamente
-
-    this.imagensDisponiveis.set("idle", base.src);
-    const extras = await Promise.all(
-      IMAGENS_ESPERADAS.filter((n) => n !== "idle").map(testar)
-    );
-    for (const item of extras) {
-      if (item) this.imagensDisponiveis.set(item.nome, item.src);
+  _precarregarImagens() {
+    for (const src of this.imagensDisponiveis.values()) {
+      const img = new Image();
+      img.src = src;
     }
-
-    this.usandoImagens = true;
-    this.placeholderEl.hidden = true;
-    this.imgEl.hidden = false;
-    this._atualizarQuadro();
   }
 
   setEstado(novoEstado) {
