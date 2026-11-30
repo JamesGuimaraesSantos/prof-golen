@@ -39,14 +39,44 @@ export class WebLLMEngine {
       onProgress?.({ progress: 0, text: "Conectando ao WebLLM..." });
       const webllm = await import(WEBLLM_CDN);
 
-      this.engine = await webllm.CreateMLCEngine(modelId, {
-        initProgressCallback: (report) => {
-          onProgress?.({
-            progress: typeof report.progress === "number" ? report.progress : 0,
-            text: report.text || "Baixando modelo..."
+      // Usa IndexedDB em vez da Cache API (evita o bug Cache.add() + ERR_HTTP2_PROTOCOL_ERROR no Chrome)
+      const appConfig = {
+        ...webllm.prebuiltAppConfig,
+        useIndexedDBCache: true
+      };
+
+      const maxTentativas = 4;
+      let ultimoErro = null;
+
+      for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
+        try {
+          this.engine = await webllm.CreateMLCEngine(modelId, {
+            appConfig,
+            initProgressCallback: (report) => {
+              onProgress?.({
+                progress: typeof report.progress === "number" ? report.progress : 0,
+                text: report.text || "Baixando modelo..."
+              });
+            }
           });
+          ultimoErro = null;
+          break;
+        } catch (err) {
+          ultimoErro = err;
+          const msg = String(err?.message || err);
+          const ehErroRede = /network|http2|fetch|cache|failed to fetch|load/i.test(msg);
+          if (!ehErroRede || tentativa === maxTentativas) {
+            throw err;
+          }
+          onProgress?.({
+            progress: 0,
+            text: `Conexão oscilou no Hugging Face — retomando download (tentativa ${tentativa + 1}/${maxTentativas})...`
+          });
+          await new Promise((r) => setTimeout(r, 1500));
         }
-      });
+      }
+
+      if (ultimoErro) throw ultimoErro;
 
       this.modelId = modelId;
       this.ready = true;
