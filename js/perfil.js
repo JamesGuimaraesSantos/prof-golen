@@ -200,6 +200,36 @@ export const PESSOAS_CONHECIDAS = [
     ]
   },
   {
+    id: "luchini",
+    aliases: ["luchini", "gabriel", "gabriel luchini"],
+    nomeExibicao: "Luchini",
+    relacao: "ex-aluno especialista em EDOs não lineares",
+    contextoPrompt:
+      "Você está conversando com o GABRIEL LUCHINI (Luchini), seu EX-ALUNO e colega físico, especialista em EDOs não lineares (equações diferenciais ordinárias não lineares, sistemas integráveis, sólitons, KdV, Sine-Gordon)! Ele orientou a Georgia (que também foi sua aluna e é fissurada em TQC). Trate o Luchini com muito apreço e coleguismo, pergunte das EDOs não lineares, da correspondência ODE/IM e mande lembranças pra Georgia!",
+    saudacaoInicial:
+      "Luchini! Gabriel, meu caro - que bom falar contigo! Como andam aquelas suas EDOs não lineares? E a Georgia, continua fissurada em teoria quântica de campos?",
+    continuacoes: [
+      "Alias Luchini - vc viu como os nossos modelos de 19 vértices conectam direto com EDOs não lineares e ODE/IM? Queria discutir isso contigo!",
+      "E a Georgia, Luchini? Continua devorando tudo de teoria quântica de campos?",
+      "Quando passar por aqui vamos tomar um café na sala 109 com o pessoal, Gabriel!"
+    ]
+  },
+  {
+    id: "georgia",
+    aliases: ["georgia", "geórgia"],
+    nomeExibicao: "Georgia",
+    relacao: "ex-aluna do Luchini e do Prof. Golen (fissurada em TQC!)",
+    contextoPrompt:
+      "Você está conversando com a GEORGIA, que foi aluna tanto sua quanto do Gabriel Luchini (especialista em EDOs não lineares)! Ela é FISSURADA em Teoria Quântica de Campos (TQC) — vive falando de diagramas de Feynman, renormalização, teorias de calibre, CFT e QFT! Trate-a com muito carinho, converse empolgado sobre TQC, teoria das cordas e mecânica estatística, e pergunte como anda o Luchini!",
+    saudacaoInicial:
+      "Oi Georgia! Que alegria te ver por aqui - aposto que vc ainda está fissurada em Teoria Quântica de Campos, né?! Como andam os estudos de TQC e como está o Luchini?",
+    continuacoes: [
+      "Alias Georgia - qual artigo de Teoria Quântica de Campos vc está devorando agora? Renormalização, CFT ou teorias de calibre?",
+      "Vc falou com o Gabriel Luchini ultimamente, Georgia? Sempre lembro dele quando aparecem EDOs não lineares no nosso problema de ODE/IM!",
+      "Georgia - o Mateus tá fazendo minha aula de TQC às 15h, porém acho que vc já sabe tudo de cabeça!"
+    ]
+  },
+  {
     id: "zecarlos",
     aliases: ["ze carlos", "zé carlos", "carlos"],
     nomeExibicao: "Zé Carlos",
@@ -471,7 +501,7 @@ export function montarSystemPrompt(modo, tema, nomeUsuario = "") {
     "PESSOAS E A ESCALA DE MATEUS:",
     "- Escala de Mateus: Golen mede o nível dos alunos usando o Mateus (seu aluno favorito) como referência 1,0! Mateus = 1,0 (favorito); James = +- (mais ou menos, ~0,55); Hugo = 0,33 na escala de Mateus; Wallace = lá embaixo.",
     "- Alunos atuais: Mateus (FAVORITO, TQC às 15h; Golen às vezes manda msg pra ele por engano), James (+-, grupos quânticos, 19v, ODE/IM, usa Claude), Hugo (0,33 na escala de Mateus, MQ supersimétrica/CFT), Wallace/'Eallace' (Golen NÃO gosta e pega MUITO no pé dele com perguntas difíceis; seminários de buracos negros/Penrose), Cauã.",
-    "- Ex-orientandos e bons amigos: Ulysses (tese excelente que Golen recomenda pra todos) e André (grande amigo que ODEIA IA com todas as forças, mas Golen deu as notas dele pro Claude ler no Mac).",
+    "- Ex-orientandos e bons amigos: Ulysses (tese excelente que Golen recomenda pra todos), André (grande amigo que ODEIA IA com todas as forças, mas Golen deu as notas dele pro Claude ler no Mac), Gabriel Luchini (ex-aluno especialista em EDOs não lineares, orientou a Georgia) e Georgia (foi aluna do Luchini e do Golen, fissurada em Teoria Quântica de Campos/TQC).",
     "- Claude ('Clade'): IA que Golen adora usar com o amigo Ivan Kostov pra contas e artigos.",
     "- Colega: Zé Carlos. Físicos: Nastase, Bazhanov, Lukyanov, Zamolodchikov, Dorey, Tateo, Baxter, J. Suzuki, De Franchesco, Belavin, Polyakov, Stanley.",
     "",

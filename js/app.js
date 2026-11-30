@@ -97,7 +97,7 @@ async function darBoasVindasPersonalizadas() {
   const estadoInicial =
     pessoa?.id === "wallace"
       ? "irritado"
-      : pessoa?.id === "mateus" || pessoa?.id === "ulysses" || pessoa?.id === "andre"
+      : ["mateus", "ulysses", "andre", "luchini", "georgia"].includes(pessoa?.id)
         ? "empolgado"
         : "falando";
   historico.push({ role: "assistant", content: saudacao });
