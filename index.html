@@ -24,6 +24,7 @@
       </div>
 
       <div class="engine-controls">
+        <button id="btn-sound" class="icon-btn" type="button" title="Ligar/desligar sons" aria-label="Ligar ou desligar sons">🔊</button>
         <select id="model-select" class="model-select" aria-label="Modelo Qwen WebLLM">
           <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC" selected>Qwen 2.5 1.5B (~1.0 GB · Padrão)</option>
           <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen 2.5 3B (~1.8 GB · Mais inteligente)</option>
@@ -51,33 +52,59 @@
     <!-- Palco principal: Esquerda = Lousa + Personagem na bancada | Direita = Caderno de Chat -->
     <main class="stage">
       <section id="character-panel" class="character-panel" data-state="idle" aria-label="Prof. Golen">
-        <!-- Lousa de giz com equações e diagrama de 6 vértices -->
+        <!-- Feixe de luz quente de fim de tarde + poeira de giz -->
+        <div class="sun-beam" aria-hidden="true"></div>
+        <div class="chalk-dust" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <!-- Lousa de giz com equações bem distribuídas nas laterais -->
         <svg class="chalkboard-art" viewBox="0 0 560 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <g fill="rgba(243,238,221,0.13)" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
-            <text x="24" y="34" font-size="13">[Lₘ, Lₙ] = (m−n) Lₘ₊ₙ + (c/12) m(m²−1) δₘ₊ₙ,₀</text>
-            <text x="310" y="56" font-size="12">R₁₂(u−v) T₁(u) T₂(v) = T₂(v) T₁(u) R₁₂(u−v)</text>
-            <text x="28" y="88" font-size="12">−ψ''(x) + (x²ᴹ + l(l+1)/x²) ψ(x) = E ψ(x)</text>
-            <text x="382" y="128" font-size="13">T(E) Q(E) = Q(qE) + Q(q⁻¹E)</text>
-            <text x="24" y="310" font-size="13">ODE / IM  ↔  19v (10 classes!)</text>
-            <text x="385" y="295" font-size="12">U_q(SU(2)) · WZW</text>
-            <text x="26" y="425" font-size="12">m² ~ l + const  (Regge)</text>
-            <text x="390" y="410" font-size="12">{f, z} = f'''/f' − 3/2 (f''/f')²</text>
+          <g fill="rgba(243,238,221,0.16)" font-family="Georgia, 'Times New Roman', serif" font-style="italic">
+            <text x="20" y="218" font-size="13">[Lₘ, Lₙ] = (m−n)Lₘ₊ₙ</text>
+            <text x="20" y="238" font-size="11.5">+ (c/12) m(m²−1) δₘ₊ₙ,₀</text>
+            <text x="18" y="302" font-size="13">ODE / IM ↔ 19v</text>
+            <text x="22" y="320" font-size="11">(10 classes YB!)</text>
+            <text x="18" y="468" font-size="12">m² ~ l + const</text>
+            <text x="22" y="485" font-size="11">(Regge)</text>
+
+            <text x="382" y="215" font-size="12">R₁₂ T₁ T₂ = T₂ T₁ R₁₂</text>
+            <text x="394" y="236" font-size="12">T(E)Q = Q(qE)+Q(q⁻¹E)</text>
+            <text x="396" y="302" font-size="12.5">U_q(SU(2)) · WZW</text>
+            <text x="384" y="448" font-size="12">{f, z} = f'''/f' − 3/2(f''/f')²</text>
+            <text x="412" y="470" font-size="11.5">−ψ'' + x²ᴹψ = Eψ</text>
           </g>
-          <!-- Diagrama de vértices (6-vertex / ice rule) desenhado em giz -->
-          <g stroke="rgba(243,238,221,0.12)" stroke-width="1.6" fill="none" stroke-linecap="round">
-            <line x1="46" y1="340" x2="106" y2="340" />
-            <line x1="76" y1="318" x2="76" y2="362" />
-            <circle cx="76" cy="340" r="3" fill="rgba(243,238,221,0.16)" />
-            <path d="M56 336 L63 340 L56 344" />
-            <path d="M90 336 L97 340 L90 344" />
-            <path d="M72 329 L76 322 L80 329" />
-            <path d="M72 355 L76 348 L80 355" />
+          <!-- Diagrama de 6 vértices (esquerda) e level crossing (direita) -->
+          <g stroke="rgba(243,238,221,0.16)" stroke-width="1.6" fill="none" stroke-linecap="round">
+            <line x1="34" y1="378" x2="94" y2="378" />
+            <line x1="64" y1="354" x2="64" y2="402" />
+            <circle cx="64" cy="378" r="3" fill="rgba(243,238,221,0.22)" />
+            <path d="M44 374 L51 378 L44 382" />
+            <path d="M78 374 L85 378 L78 382" />
+            <path d="M60 365 L64 358 L68 365" />
+            <path d="M60 395 L64 388 L68 395" />
 
             <!-- Curva de level crossing -->
-            <path d="M405 330 Q445 360 495 340" stroke-dasharray="4 4" />
-            <path d="M405 368 Q445 338 495 358" />
+            <path d="M412 346 Q454 378 510 354" stroke-dasharray="4 4" />
+            <path d="M412 388 Q454 356 510 378" />
           </g>
         </svg>
+
+        <!-- Efeitos HQ por emoção -->
+        <div class="mood-fx" aria-hidden="true">
+          <div class="fx-thinking">
+            <span>?</span><span>…</span><span>?</span>
+          </div>
+          <div class="fx-angry">
+            <svg viewBox="0 0 60 60" width="44" height="44">
+              <path d="M22 10 Q26 24 12 26 M38 10 Q34 24 48 26 M22 50 Q26 36 12 34 M38 50 Q34 36 48 34"
+                fill="none" stroke="#ff6b61" stroke-width="4.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="fx-excited">
+            <span>∮</span><span>c/12</span><span>T(u)</span><span>Eₙ</span><span>19v</span><span>Ψ</span>
+          </div>
+        </div>
 
         <!-- Balão de fala estilo HQ / Visual Novel -->
         <div id="speech-bubble" class="speech-bubble" data-state="idle">
@@ -109,6 +136,10 @@
           <div class="desk-papers" aria-hidden="true">
             <span class="prop-paper p1"></span>
             <span class="prop-paper p2"></span>
+            <span class="prop-mug">
+              <i class="steam s1"></i>
+              <i class="steam s2"></i>
+            </span>
           </div>
         </div>
       </section>

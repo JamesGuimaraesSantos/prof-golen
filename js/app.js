@@ -4,11 +4,13 @@
 import { NOME_PERSONAGEM, sortearBronca } from "./perfil.js";
 import { WebLLMEngine } from "./webllm-engine.js";
 import { Personagem } from "./personagem.js";
+import { Som } from "./som.js";
 
 const els = {
   chatLog: document.getElementById("chat-log"),
   chatEmpty: document.getElementById("chat-empty"),
   btnClearChat: document.getElementById("btn-clear-chat"),
+  btnSound: document.getElementById("btn-sound"),
   chatForm: document.getElementById("chat-form"),
   chatInput: document.getElementById("chat-input"),
   chatSend: document.getElementById("chat-send"),
@@ -40,7 +42,21 @@ const personagem = new Personagem(
 );
 
 const llm = new WebLLMEngine();
+const som = new Som();
 const historico = [];
+
+function atualizarBotaoSom() {
+  if (!els.btnSound) return;
+  els.btnSound.textContent = som.ativo ? "🔊" : "🔇";
+  els.btnSound.classList.toggle("muted", !som.ativo);
+  els.btnSound.title = som.ativo ? "Desligar sons" : "Ligar sons";
+}
+
+els.btnSound?.addEventListener("click", () => {
+  som.alternar();
+  atualizarBotaoSom();
+});
+atualizarBotaoSom();
 
 let ocupado = false;
 let typewriterToken = 0;
@@ -89,6 +105,7 @@ function agendarBroncaSePerguntou(textoResposta) {
     if (els.timerBarFill) {
       els.timerBarFill.style.width = `${Math.max(0, (restantes / 5) * 100)}%`;
     }
+    som.tocarTicTac(restantes <= 2);
   };
 
   atualizarUI();
@@ -106,6 +123,7 @@ function agendarBroncaSePerguntou(textoResposta) {
     }
 
     cancelarBronca();
+    som.tocarBronca();
     const bronca = sortearBronca();
     historico.push({ role: "assistant", content: bronca });
     adicionarMensagemChat(NOME_PERSONAGEM, bronca, "bot");
@@ -172,6 +190,9 @@ function escreverNoBalao(texto, estadoFinal) {
       i += 1;
       els.speechText.textContent = texto.slice(0, i);
       els.speechText.scrollTop = els.speechText.scrollHeight;
+      if (texto[i - 1] && texto[i - 1] !== " ") {
+        som.tocarTecla();
+      }
 
       if (i < texto.length) {
         window.setTimeout(passo, velocidade);
@@ -300,6 +321,7 @@ els.btnLoadLlm.addEventListener("click", async () => {
     els.progressFill.style.width = "100%";
     els.progressLabel.textContent = "Prof. Golen acordado e rodando 100% na sua GPU!";
     els.progressPct.textContent = "100%";
+    som.tocarAcordou();
     atualizarBotaoCarregar();
     definirChatTravado(false, "Escreva para o Prof. Golen...");
 
