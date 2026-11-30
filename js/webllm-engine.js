@@ -41,10 +41,10 @@ export class WebLLMEngine {
       const webllm = await import(WEBLLM_CDN);
 
       const ehPequeno = /0\.5B/i.test(modelId);
-      const ehGrande = /7B|8B|9B/i.test(modelId);
-      // Ajusta context_window_size conforme o porte do modelo para equilibrar VRAM e memória de conversa
+      // Janela de 4096 nos modelos 1.5B/3B/7B (e 2048 no 0.5B) evita estourar contexto em conversas longas
+      this.contextWindow = ehPequeno ? 2048 : 4096;
       const chatOpts = {
-        context_window_size: ehPequeno ? 1536 : ehGrande ? 3072 : 2048
+        context_window_size: this.contextWindow
       };
 
       const maxTentativas = 4;
@@ -128,38 +128,68 @@ export class WebLLMEngine {
     const tema = sortearTema();
     const systemPrompt = montarSystemPrompt(modo, tema, nomeUsuario);
 
-    const numExemplos = ehPequeno ? 1 : ehGrande ? 4 : 3;
-    const maxHistorico = ehPequeno ? 2 : ehGrande ? 8 : 6;
+    const numExemplos = ehPequeno ? 1 : ehGrande ? 3 : 2;
+    const maxHistorico = ehPequeno ? 4 : ehGrande ? 10 : 8;
     const maxTokens =
-      modo.id === "saudacao" ? 90 : ehPequeno ? 140 : ehGrande ? 240 : 210;
+      modo.id === "saudacao" ? 90 : ehPequeno ? 150 : ehGrande ? 260 : 220;
 
-    const fewShot = this._selecionarExemplos(mensagemUsuario, modo.id, numExemplos);
+    const montarMensagens = (qtdEx, qtdHist) => {
+      const fewShot = this._selecionarExemplos(mensagemUsuario, modo.id, qtdEx);
+      const msgs = [{ role: "system", content: systemPrompt }];
+      for (const ex of fewShot) {
+        msgs.push({ role: "user", content: ex.user });
+        msgs.push({ role: "assistant", content: ex.assistant });
+      }
+      for (const msg of historico.slice(-qtdHist)) {
+        msgs.push({ role: msg.role, content: msg.content });
+      }
+      msgs.push({ role: "user", content: mensagemUsuario });
+      return msgs;
+    };
 
-    const messages = [{ role: "system", content: systemPrompt }];
+    const estimarTokens = (msgs) =>
+      msgs.reduce((acc, m) => acc + Math.ceil((m.content?.length || 0) / 2.6) + 8, 0);
 
-    for (const ex of fewShot) {
-      messages.push({ role: "user", content: ex.user });
-      messages.push({ role: "assistant", content: ex.assistant });
+    const limitePrompt = (this.contextWindow || 4096) - maxTokens - 160;
+    let qtdEx = numExemplos;
+    let qtdHist = maxHistorico;
+    let messages = montarMensagens(qtdEx, qtdHist);
+
+    // Garante margem de segurança para nunca estourar context_window_size
+    while (estimarTokens(messages) > limitePrompt && (qtdHist > 2 || qtdEx > 0)) {
+      if (qtdHist > 2) {
+        qtdHist -= 2;
+      } else {
+        qtdEx -= 1;
+      }
+      messages = montarMensagens(qtdEx, qtdHist);
     }
 
-    const recentes = historico.slice(-maxHistorico);
-    for (const msg of recentes) {
-      messages.push({ role: msg.role, content: msg.content });
+    const gerarCom = (msgs) =>
+      this.engine.chat.completions.create({
+        messages: msgs,
+        temperature: modo.id === "saudacao" ? 0.72 : 0.85,
+        top_p: 0.9,
+        frequency_penalty: 0.35,
+        presence_penalty: 0.2,
+        max_tokens: maxTokens
+      });
+
+    let reply;
+    try {
+      reply = await gerarCom(messages);
+    } catch (err) {
+      if (/ContextWindowSizeExceededError|Prompt tokens exceed/i.test(String(err?.message || err))) {
+        // Fallback automático: corta histórico e exemplos pela metade e tenta de novo
+        const reduzidas = montarMensagens(0, Math.min(2, historico.length));
+        reply = await gerarCom(reduzidas);
+      } else {
+        throw err;
+      }
     }
-
-    messages.push({ role: "user", content: mensagemUsuario });
-
-    const reply = await this.engine.chat.completions.create({
-      messages,
-      temperature: modo.id === "saudacao" ? 0.72 : 0.85,
-      top_p: 0.9,
-      frequency_penalty: 0.35,
-      presence_penalty: 0.2,
-      max_tokens: maxTokens
-    });
 
     const bruto = reply?.choices?.[0]?.message?.content || "";
-    const parsed = extrairEstadoETexto(bruto, modo.estadoPadrao);
+    const parsed = extrairEstadoETexto(bruto, modo.estadoPadrao, modo.id);
     const textoFinal = aplicarSotaqueGolen(parsed.texto);
 
     return {
