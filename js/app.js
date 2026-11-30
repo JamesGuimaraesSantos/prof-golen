@@ -1,14 +1,31 @@
 /**
  * Aplicação principal — Bot do Prof. Golen (100% IA via WebLLM)
  */
-import { NOME_PERSONAGEM, sortearBronca } from "./perfil.js";
+import {
+  NOME_PERSONAGEM,
+  aplicarSotaqueGolen,
+  ehMensagemCurta,
+  gerarSaudacaoInicial,
+  identificarInterlocutor,
+  sortearBronca,
+  sortearContinuacao
+} from "./perfil.js";
 import { WebLLMEngine } from "./webllm-engine.js";
 import { Personagem } from "./personagem.js";
 import { Som } from "./som.js";
 
+const STORAGE_NOME_KEY = "profgolen_nome";
+
 const els = {
   chatLog: document.getElementById("chat-log"),
   chatEmpty: document.getElementById("chat-empty"),
+  chatEmptyTitle: document.getElementById("chat-empty-title"),
+  chatEmptyHint: document.getElementById("chat-empty-hint"),
+  nameForm: document.getElementById("name-form"),
+  nameInput: document.getElementById("name-input"),
+  btnUserBadge: document.getElementById("btn-user-badge"),
+  userBadgeName: document.getElementById("user-badge-name"),
+  btnExportChat: document.getElementById("btn-export-chat"),
   btnClearChat: document.getElementById("btn-clear-chat"),
   btnSound: document.getElementById("btn-sound"),
   chatForm: document.getElementById("chat-form"),
@@ -44,6 +61,182 @@ const personagem = new Personagem(
 const llm = new WebLLMEngine();
 const som = new Som();
 const historico = [];
+const registroConversa = [];
+
+let nomeUsuario = "";
+let saudacaoEnviada = false;
+
+try {
+  const salvo = window.localStorage.getItem(STORAGE_NOME_KEY);
+  if (salvo && els.nameInput) {
+    els.nameInput.value = salvo;
+  }
+} catch {
+  // ignora indisponibilidade de localStorage
+}
+
+function nomeAutorUsuario() {
+  return nomeUsuario || "Você";
+}
+
+function atualizarBadgeUsuario() {
+  if (!els.btnUserBadge || !els.userBadgeName) return;
+  if (nomeUsuario) {
+    els.userBadgeName.textContent = nomeUsuario;
+    els.btnUserBadge.hidden = false;
+  } else {
+    els.btnUserBadge.hidden = true;
+  }
+}
+
+async function darBoasVindasPersonalizadas() {
+  if (saudacaoEnviada || !llm.ready || !nomeUsuario) return;
+  saudacaoEnviada = true;
+  const pessoa = identificarInterlocutor(nomeUsuario);
+  const saudacao = aplicarSotaqueGolen(gerarSaudacaoInicial(nomeUsuario));
+  historico.push({ role: "assistant", content: saudacao });
+  registrarMensagem(
+    NOME_PERSONAGEM,
+    "assistant",
+    saudacao,
+    `saudacao-inicial · ${pessoa?.id || "visitante"}`
+  );
+  adicionarMensagemChat(NOME_PERSONAGEM, saudacao, "bot");
+  await escreverNoBalao(saudacao, "falando");
+  els.chatInput.focus();
+}
+
+function sincronizarEstadoChat() {
+  if (llm.ready && nomeUsuario) {
+    if (els.chatEmpty) els.chatEmpty.hidden = true;
+    definirChatTravado(false, `Escreva para o Prof. Golen, ${nomeUsuario}...`);
+    darBoasVindasPersonalizadas();
+    return;
+  }
+
+  if (llm.ready && !nomeUsuario) {
+    definirChatTravado(true, "Digite seu nome acima para liberar o chat...");
+    if (els.chatEmpty) els.chatEmpty.hidden = false;
+    if (els.nameForm) els.nameForm.hidden = false;
+    if (els.chatEmptyTitle) {
+      els.chatEmptyTitle.textContent = "Prof. Golen acordou! Digite seu nome para liberar o chat:";
+    }
+    els.nameInput?.focus();
+    return;
+  }
+
+  if (!llm.ready && nomeUsuario) {
+    definirChatTravado(true, "Carregue o modelo lá em cima para conversar...");
+    if (els.chatEmpty) els.chatEmpty.hidden = false;
+    if (els.nameForm) els.nameForm.hidden = true;
+    if (els.chatEmptyTitle) {
+      els.chatEmptyTitle.textContent = `Olá, ${nomeUsuario}! Clique em "Acordar Prof. Golen" lá em cima para começar.`;
+    }
+    return;
+  }
+
+  definirChatTravado(true, "Digite seu nome acima e acorde o Prof. Golen...");
+  if (els.chatEmpty) els.chatEmpty.hidden = false;
+  if (els.nameForm) els.nameForm.hidden = false;
+  if (els.chatEmptyTitle) {
+    els.chatEmptyTitle.textContent = "Quem vai conversar com o Prof. Golen?";
+  }
+}
+
+els.nameForm?.addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const digitado = (els.nameInput?.value || "").trim();
+  if (!digitado) return;
+  nomeUsuario = digitado;
+  try {
+    window.localStorage.setItem(STORAGE_NOME_KEY, nomeUsuario);
+  } catch {
+    // ignora
+  }
+  atualizarBadgeUsuario();
+  sincronizarEstadoChat();
+});
+
+els.btnUserBadge?.addEventListener("click", () => {
+  if (ocupado) return;
+  cancelarBronca();
+  cancelarContinuacao();
+  historico.length = 0;
+  registroConversa.length = 0;
+  saudacaoEnviada = false;
+  atualizarBotaoExportar();
+  for (const row of els.chatLog.querySelectorAll(".msg-row")) {
+    row.remove();
+  }
+  if (els.nameInput) {
+    els.nameInput.value = nomeUsuario;
+  }
+  nomeUsuario = "";
+  atualizarBadgeUsuario();
+  sincronizarEstadoChat();
+  els.nameInput?.focus();
+  els.nameInput?.select();
+});
+
+function formatarHora(date = new Date()) {
+  return date.toTimeString().slice(0, 8);
+}
+
+function atualizarBotaoExportar() {
+  if (!els.btnExportChat) return;
+  els.btnExportChat.disabled = registroConversa.length === 0;
+}
+
+function registrarMensagem(autor, role, texto, meta = "") {
+  registroConversa.push({
+    hora: formatarHora(),
+    autor,
+    role,
+    texto,
+    meta
+  });
+  atualizarBotaoExportar();
+}
+
+function baixarConversa() {
+  if (registroConversa.length === 0) return;
+
+  const agora = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stampArquivo = `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}_${pad(agora.getHours())}-${pad(agora.getMinutes())}`;
+  const dataLegivel = `${pad(agora.getDate())}/${pad(agora.getMonth() + 1)}/${agora.getFullYear()} ${formatarHora(agora)}`;
+  const modeloUsado = llm.modelId || els.modelSelect?.value || "desconhecido";
+
+  const linhas = [
+    "=== Conversa com Prof. Golen ===",
+    `Data: ${dataLegivel}`,
+    `Usuário: ${nomeAutorUsuario()}`,
+    `Modelo: ${modeloUsado}`,
+    `Mensagens: ${registroConversa.length}`,
+    "==================================",
+    ""
+  ];
+
+  for (const item of registroConversa) {
+    const tagMeta = item.meta ? ` (${item.meta})` : "";
+    linhas.push(`[${item.hora}] ${item.autor.toUpperCase()}${tagMeta}:`);
+    linhas.push(item.texto);
+    linhas.push("");
+  }
+
+  const blob = new Blob([linhas.join("\n")], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `conversa-prof-golen-${stampArquivo}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+els.btnExportChat?.addEventListener("click", baixarConversa);
+atualizarBotaoExportar();
 
 function atualizarBotaoSom() {
   if (!els.btnSound) return;
@@ -61,6 +254,11 @@ atualizarBotaoSom();
 let ocupado = false;
 let typewriterToken = 0;
 let broncaInterval = null;
+let continuacaoTimeout = null;
+let turnosDesdeUltimaBronca = 2;
+let ultimaContinuacao = "";
+
+const TEMPO_BRONCA_SEGUNDOS = 6;
 
 function definirChatTravado(travado, placeholder) {
   els.chatInput.disabled = travado;
@@ -70,6 +268,13 @@ function definirChatTravado(travado, placeholder) {
   }
   for (const chip of els.quickPrompts.querySelectorAll(".chip")) {
     chip.disabled = travado;
+  }
+}
+
+function cancelarContinuacao() {
+  if (continuacaoTimeout) {
+    window.clearTimeout(continuacaoTimeout);
+    continuacaoTimeout = null;
   }
 }
 
@@ -87,13 +292,25 @@ function cancelarBronca() {
   }
 }
 
-function agendarBroncaSePerguntou(textoResposta) {
+/**
+ * Só ativa o cronômetro de 6s quando for REALMENTE uma pergunta difícil de física,
+ * de forma aleatória e com intervalo mínimo entre uma bronca e outra.
+ */
+function agendarBroncaSePerguntaDificil(resposta) {
   cancelarBronca();
-  // Se o Prof. Golen fez uma pergunta (contém '?'), dá 5 segundos com cronômetro + barra visível!
-  if (!textoResposta || !textoResposta.includes("?")) return;
+  if (!resposta || !resposta.perguntaDificil) return;
+
+  // Cooldown mínimo de 2 turnos entre cronômetros para não ficar cansativo
+  if (turnosDesdeUltimaBronca < 2) return;
+
+  // Aleatoriedade: ~55% no modo desafiar, ~38% nos demais modos com pergunta técnica
+  const chance = resposta.modoId === "desafiar" ? 0.55 : 0.38;
+  if (Math.random() > chance) return;
+
+  turnosDesdeUltimaBronca = 0;
 
   const tokenEsperado = typewriterToken;
-  let restantes = 5;
+  let restantes = TEMPO_BRONCA_SEGUNDOS;
 
   const atualizarUI = () => {
     if (!els.questionTimer) return;
@@ -103,7 +320,7 @@ function agendarBroncaSePerguntou(textoResposta) {
       els.timerLabel.textContent = `⏱ Prof. Golen esperando resposta: ${restantes}s`;
     }
     if (els.timerBarFill) {
-      els.timerBarFill.style.width = `${Math.max(0, (restantes / 5) * 100)}%`;
+      els.timerBarFill.style.width = `${Math.max(0, (restantes / TEMPO_BRONCA_SEGUNDOS) * 100)}%`;
     }
     som.tocarTicTac(restantes <= 2);
   };
@@ -126,9 +343,49 @@ function agendarBroncaSePerguntou(textoResposta) {
     som.tocarBronca();
     const bronca = sortearBronca();
     historico.push({ role: "assistant", content: bronca });
+    registrarMensagem(NOME_PERSONAGEM, "assistant", bronca, "irritado · bronca-tempo");
     adicionarMensagemChat(NOME_PERSONAGEM, bronca, "bot");
     await escreverNoBalao(bronca, "irritado");
   }, 1000);
+}
+
+/**
+ * Guia a conversa com uma segunda mensagem natural (ex.: depois de um "bom dia",
+ * ele responde o bom dia e logo em seguida pergunta se vc estudou algum assunto).
+ */
+function agendarContinuacaoSeApropriado(mensagemUsuario, resposta) {
+  cancelarContinuacao();
+  if (!resposta) return;
+
+  const ehSaudacao = resposta.modoId === "saudacao";
+  const ehCurtaSemPergunta =
+    ehMensagemCurta(mensagemUsuario) &&
+    resposta.modoId !== "ofensa" &&
+    !resposta.texto.includes("?");
+
+  if (!ehSaudacao && !(ehCurtaSemPergunta && Math.random() < 0.45)) {
+    return;
+  }
+
+  const tokenEsperado = typewriterToken;
+  const atrasoMs = ehSaudacao ? 1250 : 1650;
+
+  continuacaoTimeout = window.setTimeout(async () => {
+    continuacaoTimeout = null;
+    // Se o usuário já começou a digitar ou mandou outra mensagem, não interrompe
+    if (ocupado || tokenEsperado !== typewriterToken || els.chatInput.value.trim().length > 0) {
+      return;
+    }
+
+    const textoBruto = sortearContinuacao(ultimaContinuacao, nomeUsuario);
+    ultimaContinuacao = textoBruto;
+    const texto = aplicarSotaqueGolen(textoBruto);
+
+    historico.push({ role: "assistant", content: texto });
+    registrarMensagem(NOME_PERSONAGEM, "assistant", texto, "falando · puxar-assunto");
+    adicionarMensagemChat(NOME_PERSONAGEM, texto, "bot");
+    await escreverNoBalao(texto, "falando");
+  }, atrasoMs);
 }
 
 function adicionarMensagemChat(autor, texto, classe) {
@@ -214,25 +471,35 @@ function escreverNoBalao(texto, estadoFinal) {
 
 async function enviarMensagem(texto) {
   const limpo = texto.trim();
-  if (!limpo || ocupado || !llm.ready) return;
+  if (!limpo || ocupado || !llm.ready || !nomeUsuario) return;
 
   cancelarBronca();
+  cancelarContinuacao();
   ocupado = true;
+  turnosDesdeUltimaBronca += 1;
   els.chatInput.value = "";
   definirChatTravado(true, "Prof. Golen está pensando...");
 
-  adicionarMensagemChat("Você", limpo, "user");
+  const autor = nomeAutorUsuario();
+  adicionarMensagemChat(autor, limpo, "user");
   historico.push({ role: "user", content: limpo });
+  registrarMensagem(autor, "user", limpo);
 
   personagem.setEstado("pensando");
   els.speechText.textContent = "...";
   els.speechText.classList.add("typing");
 
-  let textoFinal = "";
+  let respostaFinal = null;
   try {
-    const resposta = await llm.gerar(limpo, historico.slice(0, -1));
-    textoFinal = resposta.texto;
+    const resposta = await llm.gerar(limpo, historico.slice(0, -1), nomeUsuario);
+    respostaFinal = resposta;
     historico.push({ role: "assistant", content: resposta.texto });
+    registrarMensagem(
+      NOME_PERSONAGEM,
+      "assistant",
+      resposta.texto,
+      `${resposta.estado} · ${resposta.modoId}`
+    );
     adicionarMensagemChat(NOME_PERSONAGEM, resposta.texto, "bot");
     await escreverNoBalao(resposta.texto, resposta.estado);
   } catch (err) {
@@ -244,19 +511,22 @@ async function enviarMensagem(texto) {
       definirChatTravado(true, "A GPU reiniciou — clique em 'Acordar Prof. Golen' para recarregar do cache.");
       const aviso =
         "Ehhhh a placa de vídeo travou aqui (pouca memória GPU) - clica em 'Acordar Prof. Golen' de novo que carrega rápido do cache!";
+      registrarMensagem(NOME_PERSONAGEM, "assistant", aviso, "erro-gpu");
       adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
       await escreverNoBalao(aviso, "irritado");
     } else {
       const aviso = "Ehhhh deu um problema aqui na minha cabeça (erro no WebGPU) - tenta mandar de novo.";
+      registrarMensagem(NOME_PERSONAGEM, "assistant", aviso, "erro-webgpu");
       adicionarMensagemChat(NOME_PERSONAGEM, aviso, "bot");
       await escreverNoBalao(aviso, "irritado");
     }
   } finally {
     ocupado = false;
-    if (llm.ready) {
-      definirChatTravado(false, "Escreva para o Prof. Golen...");
+    if (llm.ready && nomeUsuario) {
+      definirChatTravado(false, `Escreva para o Prof. Golen, ${nomeUsuario}...`);
       els.chatInput.focus();
-      agendarBroncaSePerguntou(textoFinal);
+      agendarBroncaSePerguntaDificil(respostaFinal);
+      agendarContinuacaoSeApropriado(limpo, respostaFinal);
     }
   }
 }
@@ -283,6 +553,7 @@ function atualizarBotaoCarregar() {
 els.modelSelect.addEventListener("change", () => {
   if (llm.ready && els.modelSelect.value !== llm.modelId) {
     cancelarBronca();
+    cancelarContinuacao();
     llm.ready = false;
     definirChatTravado(true, "Clique em 'Acordar Prof. Golen' para carregar o novo modelo...");
     els.progressBanner.hidden = false;
@@ -323,13 +594,7 @@ els.btnLoadLlm.addEventListener("click", async () => {
     els.progressPct.textContent = "100%";
     som.tocarAcordou();
     atualizarBotaoCarregar();
-    definirChatTravado(false, "Escreva para o Prof. Golen...");
-
-    const saudacao =
-      "OI - pode falar - porém rápido pois eu tem que terminar escrever umas notas sobre 19 vértices...";
-    adicionarMensagemChat(NOME_PERSONAGEM, saudacao, "bot");
-    await escreverNoBalao(saudacao, "falando");
-    els.chatInput.focus();
+    sincronizarEstadoChat();
 
     window.setTimeout(() => {
       els.progressBanner.hidden = true;
@@ -359,21 +624,26 @@ els.quickPrompts.addEventListener("click", (ev) => {
 
 els.btnClearChat?.addEventListener("click", () => {
   cancelarBronca();
+  cancelarContinuacao();
   historico.length = 0;
+  registroConversa.length = 0;
+  saudacaoEnviada = false;
+  atualizarBotaoExportar();
   for (const row of els.chatLog.querySelectorAll(".msg-row")) {
     row.remove();
   }
-  if (els.chatEmpty) {
-    els.chatEmpty.hidden = false;
-  }
-  if (llm.ready) {
-    els.speechText.textContent = "OK - apagamos tudo da lousa. Pode começar de novo.";
+  if (llm.ready && nomeUsuario) {
+    if (els.chatEmpty) els.chatEmpty.hidden = true;
+    els.speechText.textContent = `OK ${nomeUsuario} - apagamos tudo da lousa. Pode começar de novo.`;
     personagem.setEstado("idle");
+  } else {
+    sincronizarEstadoChat();
   }
 });
 
-/* Estado inicial: travado até o modelo carregar */
-definirChatTravado(true, "Carregue o modelo para conversar com o Prof. Golen...");
+/* Estado inicial: travado até informar o nome e carregar o modelo */
+atualizarBadgeUsuario();
+sincronizarEstadoChat();
 if (!WebLLMEngine.suportaWebGPU()) {
   els.progressLabel.textContent = "WebGPU não detectado neste navegador";
   els.progressHint.textContent =
@@ -387,9 +657,11 @@ if (hash.startsWith("#demo=")) {
   const modo = hash.slice(6);
   if (modo === "conversa") {
     adicionarMensagemChat("Você", "Professor, e a minha dissertação?", "user");
+    registrarMensagem("Você", "user", "Professor, e a minha dissertação?");
     const r =
       "Conta comigo - vamos nessa esquema de tarefas -semanais. E melhor começar com coisas simples - mim da 2-3 dias que eu vou ler tudo de novo.";
     adicionarMensagemChat(NOME_PERSONAGEM, r, "bot");
+    registrarMensagem(NOME_PERSONAGEM, "assistant", r, "falando · demo");
     els.speechText.textContent = r;
     personagem.setEstado("falando");
   } else if (["idle", "pensando", "falando", "irritado", "empolgado"].includes(modo)) {

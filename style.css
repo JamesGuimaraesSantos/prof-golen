@@ -724,12 +724,95 @@ html, body {
   background: rgba(15, 20, 25, 0.5);
 }
 
+.chat-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .chat-title {
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(232, 184, 109, 0.14);
+  color: var(--accent-strong);
+  border: 1px solid rgba(232, 184, 109, 0.35);
+  border-radius: 99px;
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.user-badge:hover {
+  background: rgba(232, 184, 109, 0.24);
+  border-color: rgba(232, 184, 109, 0.6);
+}
+
+.user-badge[hidden] {
+  display: none;
+}
+
+.name-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  margin: 10px auto 6px;
+}
+
+.name-form input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(15, 22, 27, 0.92);
+  color: var(--chalk);
+  border: 1px solid rgba(232, 184, 109, 0.35);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.name-form input:focus {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 2px rgba(232, 184, 109, 0.18);
+}
+
+.name-form button {
+  background: linear-gradient(180deg, #e8b86d, #cf9a4b);
+  color: #172126;
+  border: none;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.15s, transform 0.1s;
+}
+
+.name-form button:hover {
+  filter: brightness(1.06);
+}
+
+.name-form button:active {
+  transform: scale(0.97);
+}
+
+.chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .clear-btn {
@@ -740,13 +823,23 @@ html, body {
   padding: 3px 9px;
   font-size: 0.72rem;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, opacity 0.15s;
 }
 
-.clear-btn:hover {
+.clear-btn:hover:not(:disabled) {
   color: var(--chalk);
   border-color: rgba(232, 184, 109, 0.45);
   background: rgba(255, 255, 255, 0.04);
+}
+
+.clear-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.export-btn:not(:disabled) {
+  color: var(--accent);
+  border-color: rgba(232, 184, 109, 0.32);
 }
 
 /* Textura sutil de papel quadriculado de caderno de física */

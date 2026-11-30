@@ -5,9 +5,10 @@
 import {
   EXEMPLOS_APROVADOS,
   aplicarSotaqueGolen,
+  ehPerguntaDificil,
+  escolherModoParaMensagem,
   extrairEstadoETexto,
   montarSystemPrompt,
-  sortearModo,
   sortearTema
 } from "./perfil.js";
 
@@ -40,9 +41,10 @@ export class WebLLMEngine {
       const webllm = await import(WEBLLM_CDN);
 
       const ehPequeno = /0\.5B/i.test(modelId);
-      // Reduz context_window_size para cortar o uso de VRAM pela metade em GPUs integradas
+      const ehGrande = /7B|8B|9B/i.test(modelId);
+      // Ajusta context_window_size conforme o porte do modelo para equilibrar VRAM e memória de conversa
       const chatOpts = {
-        context_window_size: ehPequeno ? 1536 : 2048
+        context_window_size: ehPequeno ? 1536 : ehGrande ? 3072 : 2048
       };
 
       const maxTentativas = 4;
@@ -50,14 +52,18 @@ export class WebLLMEngine {
 
       for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
         try {
-          this.engine = await webllm.CreateMLCEngine(modelId, {
-            initProgressCallback: (report) => {
-              onProgress?.({
-                progress: typeof report.progress === "number" ? report.progress : 0,
-                text: report.text || "Baixando modelo..."
-              });
-            }
-          }, chatOpts);
+          this.engine = await webllm.CreateMLCEngine(
+            modelId,
+            {
+              initProgressCallback: (report) => {
+                onProgress?.({
+                  progress: typeof report.progress === "number" ? report.progress : 0,
+                  text: report.text || "Baixando modelo..."
+                });
+              }
+            },
+            chatOpts
+          );
           ultimoErro = null;
           break;
         } catch (err) {
@@ -85,24 +91,49 @@ export class WebLLMEngine {
     }
   }
 
-  async gerar(mensagemUsuario, historico = []) {
+  _selecionarExemplos(mensagemUsuario, modoId, quantidade) {
+    const escolhidos = [];
+    const pegarSe = (pred) => {
+      const achado = EXEMPLOS_APROVADOS.find((e) => pred(e) && !escolhidos.includes(e));
+      if (achado && escolhidos.length < quantidade) escolhidos.push(achado);
+    };
+
+    if (modoId === "ofensa") {
+      pegarSe((e) => /velho chato/i.test(e.user));
+    } else if (modoId === "saudacao") {
+      pegarSe((e) => /bom dia/i.test(e.user));
+    }
+
+    if (/claude|clade|\bia\b|intelig[eê]ncia artificial/i.test(mensagemUsuario)) {
+      pegarSe((e) => /claude/i.test(e.user));
+    }
+
+    const restantes = EXEMPLOS_APROVADOS.filter((e) => !escolhidos.includes(e)).sort(
+      () => Math.random() - 0.5
+    );
+    while (escolhidos.length < quantidade && restantes.length) {
+      escolhidos.push(restantes.shift());
+    }
+    return escolhidos;
+  }
+
+  async gerar(mensagemUsuario, historico = [], nomeUsuario = "") {
     if (!this.ready || !this.engine) {
       throw new Error("Modelo ainda não carregado.");
     }
 
     const ehPequeno = /0\.5B/i.test(this.modelId || "");
-    const modo = sortearModo();
+    const ehGrande = /7B|8B|9B/i.test(this.modelId || "");
+    const modo = escolherModoParaMensagem(mensagemUsuario);
     const tema = sortearTema();
-    const systemPrompt = montarSystemPrompt(modo, tema);
+    const systemPrompt = montarSystemPrompt(modo, tema, nomeUsuario);
 
-    // No 0.5B envia menos exemplos/histórico para não estourar VRAM de GPU integrada;
-    // no 1.5B e 3B (ex.: RTX 3050) usa contexto mais rico.
-    const numExemplos = ehPequeno ? 1 : 3;
-    const maxHistorico = ehPequeno ? 2 : 6;
-    const maxTokens = ehPequeno ? 140 : 210;
+    const numExemplos = ehPequeno ? 1 : ehGrande ? 4 : 3;
+    const maxHistorico = ehPequeno ? 2 : ehGrande ? 8 : 6;
+    const maxTokens =
+      modo.id === "saudacao" ? 90 : ehPequeno ? 140 : ehGrande ? 240 : 210;
 
-    const embaralhados = [...EXEMPLOS_APROVADOS].sort(() => Math.random() - 0.5);
-    const fewShot = embaralhados.slice(0, numExemplos);
+    const fewShot = this._selecionarExemplos(mensagemUsuario, modo.id, numExemplos);
 
     const messages = [{ role: "system", content: systemPrompt }];
 
@@ -120,16 +151,22 @@ export class WebLLMEngine {
 
     const reply = await this.engine.chat.completions.create({
       messages,
-      temperature: 0.88,
-      top_p: 0.92,
+      temperature: modo.id === "saudacao" ? 0.72 : 0.85,
+      top_p: 0.9,
+      frequency_penalty: 0.35,
+      presence_penalty: 0.2,
       max_tokens: maxTokens
     });
 
     const bruto = reply?.choices?.[0]?.message?.content || "";
     const parsed = extrairEstadoETexto(bruto, modo.estadoPadrao);
+    const textoFinal = aplicarSotaqueGolen(parsed.texto);
+
     return {
-      estado: parsed.estado,
-      texto: aplicarSotaqueGolen(parsed.texto)
+      estado: modo.id === "ofensa" ? "irritado" : parsed.estado,
+      texto: textoFinal,
+      modoId: modo.id,
+      perguntaDificil: ehPerguntaDificil(textoFinal, modo.id)
     };
   }
 }
