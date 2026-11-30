@@ -39,19 +39,13 @@ export class WebLLMEngine {
       onProgress?.({ progress: 0, text: "Conectando ao WebLLM..." });
       const webllm = await import(WEBLLM_CDN);
 
-      // Usa IndexedDB em vez da Cache API (evita o bug Cache.add() + ERR_HTTP2_PROTOCOL_ERROR no Chrome)
-      const appConfig = {
-        ...webllm.prebuiltAppConfig,
-        useIndexedDBCache: true
-      };
-
+      // Mantém Cache API padrão (reaproveita shards já baixados) com retomada automática em caso de queda HTTP/2
       const maxTentativas = 4;
       let ultimoErro = null;
 
       for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
         try {
           this.engine = await webllm.CreateMLCEngine(modelId, {
-            appConfig,
             initProgressCallback: (report) => {
               onProgress?.({
                 progress: typeof report.progress === "number" ? report.progress : 0,
