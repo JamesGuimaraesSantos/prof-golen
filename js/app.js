@@ -14,6 +14,7 @@ const els = {
   quickPrompts: document.getElementById("quick-prompts"),
   speechBubble: document.getElementById("speech-bubble"),
   speechText: document.getElementById("speech-text"),
+  questionTimer: document.getElementById("question-timer"),
   characterStage: document.getElementById("character-stage"),
   characterImg: document.getElementById("character-img"),
   characterPlaceholder: document.getElementById("character-placeholder"),
@@ -43,30 +44,55 @@ const historico = [];
 let modoAtivo = "leve"; // "leve" | "llm"
 let ocupado = false;
 let typewriterToken = 0;
-let broncaTimer = null;
+let broncaInterval = null;
 
 function cancelarBronca() {
-  if (broncaTimer) {
-    window.clearTimeout(broncaTimer);
-    broncaTimer = null;
+  if (broncaInterval) {
+    window.clearInterval(broncaInterval);
+    broncaInterval = null;
+  }
+  if (els.questionTimer) {
+    els.questionTimer.hidden = true;
+    els.questionTimer.classList.remove("urgent");
+    els.questionTimer.textContent = "";
   }
 }
 
 function agendarBroncaSePerguntou(textoResposta) {
   cancelarBronca();
-  // Se o Prof. Golen fez uma pergunta (contém '?'), dá apenas 2 segundos para responder!
+  // Se o Prof. Golen fez uma pergunta (contém '?'), dá 5 segundos com cronômetro visível!
   if (!textoResposta || !textoResposta.includes("?")) return;
 
   const tokenEsperado = typewriterToken;
-  broncaTimer = window.setTimeout(async () => {
-    broncaTimer = null;
-    if (ocupado || tokenEsperado !== typewriterToken) return;
+  let restantes = 5;
 
+  const atualizarUI = () => {
+    if (!els.questionTimer) return;
+    els.questionTimer.hidden = false;
+    els.questionTimer.classList.toggle("urgent", restantes <= 2);
+    els.questionTimer.textContent = `⏱ Prof. Golen esperando resposta: ${restantes}s`;
+  };
+
+  atualizarUI();
+
+  broncaInterval = window.setInterval(async () => {
+    if (ocupado || tokenEsperado !== typewriterToken) {
+      cancelarBronca();
+      return;
+    }
+
+    restantes -= 1;
+    if (restantes > 0) {
+      atualizarUI();
+      return;
+    }
+
+    cancelarBronca();
     const bronca = sortearBronca();
     historico.push({ role: "assistant", content: bronca });
     adicionarMensagemChat(NOME_PERSONAGEM, bronca, "bot");
     await escreverNoBalao(bronca, "irritado");
-  }, 2000);
+  }, 1000);
 }
 
 function adicionarMensagemChat(autor, texto, classe) {

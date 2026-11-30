@@ -205,8 +205,8 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 44px 20px 18px;
+  gap: 16px;
+  padding: 32px 18px 14px;
   background:
     radial-gradient(circle at 50% 72%, rgba(232, 184, 109, 0.09), transparent 58%),
     linear-gradient(180deg, #1b2d27 0%, var(--board) 100%);
@@ -273,8 +273,32 @@ html, body {
   font-size: 0.94rem;
   line-height: 1.48;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   max-height: 175px;
   overflow-y: auto;
+}
+
+.question-timer {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(25, 32, 38, 0.22);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #a64b2a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.question-timer[hidden] {
+  display: none;
+}
+
+.question-timer.urgent {
+  color: #c9332b;
+  animation: pulseSoft 0.5s ease-in-out infinite;
 }
 
 .speech-text.typing::after {
@@ -308,7 +332,7 @@ html, body {
 }
 
 .character-img {
-  max-height: 330px;
+  max-height: min(320px, 44vh);
   max-width: 100%;
   object-fit: contain;
   transform-origin: bottom center;
@@ -658,6 +682,8 @@ html, body {
   }
 
   .speech-bubble {
+    flex: 1;
+    min-width: 0;
     margin-top: 0;
     min-height: 60px;
     padding: 10px 12px;

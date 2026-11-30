@@ -86,10 +86,10 @@ export const RECUSAS_RAPIDAS = [
 ];
 
 export const BRONCAS_IMPATIENTES = [
-  "Ehhhh - dois segundos já e nada?! Vc nao estudou mesmo - volta pro De Franchesco!",
+  "Ehhhh - cinco segundos já e nada?! Vc nao estudou mesmo - volta pro De Franchesco!",
   "Nada?! Silêncio total! Como quer faser pesquisa em 19 vértices se nao sabe responder isso na hora?!",
   "Olha só - eu perguntei e vc travou! Isso é básico do artigo do Lukyanov e Zamolodchikov - da uma olhada hoje ainda!",
-  "Dois segundos e vc ainda pensando?! Pois entao - nem precisa responder agora - vai estudar CFT primeiro!",
+  "Cinco segundos e vc ainda pensando?! Pois entao - nem precisa responder agora - vai estudar CFT primeiro!",
   "NAO acredito que vc nao sabe isso de cabeça! Até o J. Suzuki já tinha isso na ponta da língua!",
   "Ehhhh - demorou demais! Quando eu aprendi isso há 50 anos respondia antes de terminar a frase... mim da um tempo!"
 ];

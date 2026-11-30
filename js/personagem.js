@@ -110,7 +110,8 @@ export class Personagem {
         chave = "idle_piscando";
       }
     } else if (this.estado === "falando") {
-      chave = this._bocaAberta ? "falando_b" : "falando_a";
+      // Alterna apenas a boca (idle <-> falando_a) para não ficar balançando o braço freneticamente
+      chave = this._bocaAberta ? "falando_a" : "idle";
     }
 
     const src =
