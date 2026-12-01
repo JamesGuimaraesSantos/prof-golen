@@ -348,7 +348,7 @@ function agendarBroncaSePerguntaDificil(resposta) {
 
     cancelarBronca();
     som.tocarBronca();
-    const bronca = sortearBronca();
+    const bronca = sortearBronca(nomeUsuario);
     historico.push({ role: "assistant", content: bronca });
     registrarMensagem(NOME_PERSONAGEM, "assistant", bronca, "irritado · bronca-tempo");
     adicionarMensagemChat(NOME_PERSONAGEM, bronca, "bot");
